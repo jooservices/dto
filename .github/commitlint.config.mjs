@@ -1,6 +1,18 @@
 /** @type {import('@commitlint/types').UserConfig} */
 export default {
     defaultIgnores: true,
+    parserPreset: {
+        parserOpts: {
+            headerPattern: /^([A-Z][A-Z0-9]+-[0-9]+): ([a-z]+)(?:\((.*)\))?(!)?: (.+)$/,
+            headerCorrespondence: ['ticket', 'type', 'scope', 'breaking', 'subject'],
+        },
+    },
+    // CI sets this only from the trusted pull request author context.
+    ignores: [
+        (message) =>
+            process.env.DEPENDABOT_PR === 'true' &&
+            /^(?:chore\((?:deps|deps-dev)\)|ci\(deps\)): (?:[Bb]ump\s+|lockfile maintenance)/u.test(message),
+    ],
     rules: {
         'header-max-length': [2, 'always', 120],
         'header-min-length': [2, 'always', 10],

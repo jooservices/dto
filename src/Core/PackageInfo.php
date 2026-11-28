@@ -5,14 +5,13 @@ declare(strict_types=1);
 namespace JOOservices\Dto\Core;
 
 /**
- * Package version marker used by the Phase 1 scaffold and smoke tests.
- * Replaced by the full DTO/Data hierarchy in Phase 2.
+ * Package identity and version shared by public metadata generators.
  */
 final class PackageInfo
 {
     public const string NAME = 'jooservices/dto';
 
-    public const string VERSION = '3.2.0';
+    public const string VERSION = '4.0.0';
 
     public static function name(): string
     {

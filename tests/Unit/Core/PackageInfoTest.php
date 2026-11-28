@@ -16,7 +16,7 @@ final class PackageInfoTest extends TestCase
 
     public function testVersionReturnsReleaseVersion(): void
     {
-        self::assertSame('3.2.0', PackageInfo::version());
+        self::assertSame('4.0.0', PackageInfo::version());
     }
 
     public function testNameConstantMatchesHelper(): void

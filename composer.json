@@ -26,19 +26,18 @@
         "php": ">=8.5",
         "ext-dom": "*",
         "ext-libxml": "*",
+        "ext-mbstring": "*",
         "psr/http-message": "^2.0"
     },
     "suggest": {
         "psr/log": "Enables debug logging during DTO hydration via Engine constructor injection."
     },
     "require-dev": {
-        "captainhook/captainhook": "^5.23",
-        "captainhook/plugin-composer": "^5.3",
         "fakerphp/faker": "^1.24",
         "friendsofphp/php-cs-fixer": "^3.65",
         "laravel/pint": "^1.18",
         "phpbench/phpbench": "^1.6",
-        "phpmd/phpmd": "^2.15",
+        "phpmd/phpmd": "^3.0",
         "phpstan/phpstan": "^2.0",
         "phpstan/phpstan-phpunit": "^2.0",
         "phpstan/phpstan-strict-rules": "^2.0",
@@ -58,6 +57,7 @@
     "scripts": {
         "test": "phpunit --no-coverage",
         "test:coverage": "phpunit --coverage-html coverage --coverage-clover coverage.xml",
+        "coverage:check": "php tools/coverage-enforce.php coverage.xml",
         "bench": "phpbench run --report=aggregate",
         "lint:pint": "pint --test",
         "lint:pint:fix": "pint",
@@ -65,7 +65,7 @@
         "lint:cs:fix": "php-cs-fixer fix --config=.php-cs-fixer.dist.php --sequential",
         "lint:phpcs": "phpcs --standard=phpcs.xml",
         "lint:phpstan": "XDEBUG_MODE=off phpstan analyse --configuration=phpstan.neon --memory-limit=512M",
-        "lint:phpmd": "php -d error_reporting=6143 vendor/bin/phpmd src text phpmd.xml",
+        "lint:phpmd": "vendor/bin/phpmd analyze src --format text --ruleset phpmd.xml",
         "lint": [
             "@lint:pint",
             "@lint:phpcs",
@@ -83,16 +83,12 @@
         ],
         "ci": [
             "@lint",
-            "@test:coverage"
-        ],
-        "post-install-cmd": "captainhook install --force --skip-existing",
-        "post-update-cmd": "captainhook install --force --skip-existing"
+            "@test:coverage",
+            "@coverage:check"
+        ]
     },
     "config": {
         "sort-packages": true,
-        "allow-plugins": {
-            "captainhook/plugin-composer": true
-        },
         "audit": {
             "abandoned": "ignore"
         }

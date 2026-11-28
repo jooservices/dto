@@ -1,4 +1,4 @@
-# Tag-driven release — only after owner go-ahead. Dedicated; no jooservices/workflows.
+# Tag-driven release — only after owner go-ahead.
 name: Release
 
 on:
@@ -10,22 +10,81 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
-permissions:
-  contents: write
-  security-events: write
-  actions: read
-
 jobs:
-  release:
-    name: Release
+  consumer-smoke:
+    name: Consumer compatibility smoke
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
+    permissions:
+      contents: read
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Checkout release tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
+
+      - name: Validate release version
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: make check-release-tag
+
+      - name: Verify tag commit is on master
+        run: |
+          git fetch origin master
+          if ! git merge-base --is-ancestor "${GITHUB_SHA}" origin/master; then
+            echo "Refusing release: tag commit is not on origin/master"
+            exit 1
+          fi
+
+      - name: Checkout CrawlerX develop
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: jooservices/crawlerx
+          ref: develop
+          path: build/consumers/crawlerx
+          persist-credentials: false
+
+      - name: Checkout JavMeta develop
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: jooservices/javmeta
+          ref: develop
+          path: build/consumers/javmeta
+          persist-credentials: false
+
+      - name: Build PHP image
+        run: tools/ci/docker-compose build php
+
+      - name: Verify package version matches release tag
+        run: tools/ci/docker-compose run --rm --no-deps php php tools/ci/check-release-version.php "${GITHUB_REF_NAME}"
+
+      - name: Install DTO runtime dependencies
+        run: tools/ci/docker-compose run --rm php composer install --no-dev --no-scripts --no-plugins --no-interaction --prefer-dist
+
+      - name: Smoke current consumer DTO classes
+        run: tools/ci/docker-compose run --rm php php tools/ci/consumer-smoke.php
+
+  release:
+    name: Release
+    needs: [consumer-smoke]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      security-events: write
+      actions: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Validate release version
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: make check-release-tag
 
       - name: Verify tag commit is on master
         run: |
@@ -53,20 +112,30 @@ jobs:
           tools/ci/docker-compose run --rm php ./vendor/bin/phpunit \
             --coverage-clover=build/coverage/clover-all.xml
 
+      - name: Run Project Docker security gates
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: make scan
+
       - name: Trivy filesystem scan
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         env:
-          # mirror.gcr.io (Trivy's default DB source) resolves to an
-          # Pull the DB from GHCR rather than the default mirror.
+          # mirror.gcr.io (Trivy's default DB source) can resolve to an
+          # IPv6-only address some runners cannot route. Pull the DB
           # straight from GHCR instead.
           TRIVY_DB_REPOSITORY: ghcr.io/aquasecurity/trivy-db:2
           TRIVY_JAVA_DB_REPOSITORY: ghcr.io/aquasecurity/trivy-java-db:1
         with:
           scan-type: fs
           scan-ref: .
+          version: v0.75.0
           format: sarif
           output: trivy-fs.sarif
           severity: CRITICAL,HIGH
+          limit-severities-for-sarif: true
+          exit-code: '1'
+          scanners: vuln,misconfig,secret
+          trivyignores: .trivyignore.yaml
 
       - name: Trivy image scan
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -76,32 +145,33 @@ jobs:
         with:
           scan-type: image
           image-ref: jooservices/dto:php85
+          version: v0.75.0
           format: sarif
           output: trivy-image.sarif
           severity: CRITICAL,HIGH
+          limit-severities-for-sarif: true
+          exit-code: '1'
+          scanners: vuln,secret
+          trivyignores: .trivyignore.yaml
 
       - name: Upload Trivy SARIF
-        uses: github/codeql-action/upload-sarif@cdf488f595d80d6e07e03d4674febd5ab45fa938 # v4
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           sarif_file: trivy-fs.sarif
           category: trivy-fs
 
       - name: Generate SBOM
-        uses: anchore/sbom-action@3ad7283483fc7af8ff2b4ea19663c2d5ca935e26 # v0.24.2
+        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
         with:
           path: .
           format: spdx-json
           output-file: sbom.spdx.json
 
-      - name: Install GitHub CLI
-        run: |
-          curl -sSL https://github.com/cli/cli/releases/download/v2.63.2/gh_2.63.2_linux_amd64.tar.gz | tar xz -C /tmp
-          sudo mv /tmp/gh_2.63.2_linux_amd64/bin/gh /usr/local/bin/gh
-
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          command -v gh >/dev/null
           gh release create "${GITHUB_REF_NAME}" \
             --repo "${GITHUB_REPOSITORY}" \
             --generate-notes \

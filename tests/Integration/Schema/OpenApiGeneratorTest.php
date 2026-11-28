@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace JOOservices\Dto\Tests\Integration\Schema;
 
+use JOOservices\Dto\Core\PackageInfo;
 use JOOservices\Dto\Exceptions\HydrationException;
 use JOOservices\Dto\Meta\MetaFactory;
 use JOOservices\Dto\Schema\OpenApiGenerator;
@@ -48,6 +49,7 @@ final class OpenApiGeneratorTest extends TestCase
 
         self::assertSame('3.1.0', $document['openapi']);
         self::assertSame('DTO schemas', $info['title']);
+        self::assertSame(PackageInfo::VERSION, $info['version']);
         self::assertInstanceOf(stdClass::class, $document['paths']);
         self::assertSame(
             ['$ref' => '#/components/schemas/' . $this->defKey(UserDto::class)],

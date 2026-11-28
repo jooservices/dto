@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")/../.."
+report_dir="$(mktemp -d)"
+trap 'rm -rf "$report_dir"' EXIT
+source_root="$(pwd -P)/src"
+source_file='src/Casting/Casters/IntCaster.php'
+cat > "$report_dir/paths.php" <<'PHP'
+<?php
+
+use SebastianBergmann\CodeCoverage\Data\ProcessedBranchCoverageData;
+use SebastianBergmann\CodeCoverage\Data\ProcessedCodeCoverageData;
+use SebastianBergmann\CodeCoverage\Data\ProcessedFunctionCoverageData;
+use SebastianBergmann\CodeCoverage\Data\ProcessedPathCoverageData;
+
+$coverage = new ProcessedCodeCoverageData();
+$coverage->setLineCoverage(['Casting/CasterInterface.php' => []]);
+$branches = [
+    0 => new ProcessedBranchCoverageData(0, 0, 10, 10, [0 => 1], [1, 2], [1, 0]),
+    1 => new ProcessedBranchCoverageData(1, 1, 11, 11, [0 => 1], [2147483645], [0]),
+    2 => new ProcessedBranchCoverageData(2, 2, 12, 12, [0 => 1], [2147483645], [0]),
+];
+$secondHit = getenv('DTO_TEST_MISSING_EDGE') === '1' ? [] : [0 => 1];
+$paths = [
+    new ProcessedPathCoverageData([0, 1], [0 => 1]),
+    new ProcessedPathCoverageData([0, 2], $secondHit),
+];
+$functions = getenv('DTO_TEST_MISSING_FUNCTION') === '1' ? [] : [
+    'Casting/Casters/IntCaster.php' => [
+        'IntCaster->cast' => new ProcessedFunctionCoverageData($branches, $paths),
+    ],
+];
+if (getenv('DTO_TEST_PHANTOM_BRANCH') === '1') {
+    $functions['Casting/CasterInterface.php'] = [
+        'CasterInterface->fake' => new ProcessedFunctionCoverageData($branches, $paths),
+    ];
+}
+$coverage->setFunctionCoverage($functions);
+
+return ['codeCoverage' => $coverage];
+PHP
+
+printf '{"schemaVersion":1,"sourceRoot":"%s","branchCoverage":true}\n' "$source_root" > "$report_dir/meta.json"
+cat > "$report_dir/coverage.jsonl" <<'JSON'
+{"file":"Casting/Casters/IntCaster.php","executable":1,"executed":1,"symbols":[{"name":"IntCaster::cast","branches":{"executed":3,"total":3,"uncovered":["10"]}}]}
+JSON
+php tools/coverage-changed.php "$report_dir" "$report_dir/paths.php" "$source_file" >/dev/null
+php tools/coverage-changed.php "$report_dir" "$report_dir/paths.php" src/Casting/CasterInterface.php >/dev/null
+if DTO_TEST_PHANTOM_BRANCH=1 php tools/coverage-changed.php "$report_dir" "$report_dir/paths.php" src/Casting/CasterInterface.php >/dev/null 2>&1; then
+    echo 'Missing JSONL record with serialized branches was accepted.' >&2
+    exit 1
+fi
+
+cat > "$report_dir/coverage.jsonl" <<'JSON'
+{"file":"Casting/Casters/IntCaster.php","executable":1,"executed":0,"uncovered":["98"],"symbols":[{"name":"IntCaster::cast","branches":{"executed":3,"total":3}}]}
+JSON
+if php tools/coverage-changed.php "$report_dir" "$report_dir/paths.php" "$source_file" >/dev/null 2>&1; then
+    echo 'Uncovered line was accepted.' >&2
+    exit 1
+fi
+
+cat > "$report_dir/coverage.jsonl" <<'JSON'
+{"file":"Casting/Casters/IntCaster.php","executable":1,"executed":1,"symbols":[{"name":"IntCaster::cast","branches":{"executed":3,"total":3}}]}
+JSON
+if DTO_TEST_MISSING_EDGE=1 php tools/coverage-changed.php "$report_dir" "$report_dir/paths.php" "$source_file" >/dev/null 2>&1; then
+    echo 'Uncovered branch edge was accepted.' >&2
+    exit 1
+fi
+
+if DTO_TEST_MISSING_FUNCTION=1 php tools/coverage-changed.php "$report_dir" "$report_dir/paths.php" "$source_file" >/dev/null 2>&1; then
+    echo 'Missing serialized function coverage was accepted.' >&2
+    exit 1
+fi
+
+echo 'Changed coverage gate tests passed.'
