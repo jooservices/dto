@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+CHECK="$ROOT/tools/ci/check-release-tag"
+
+for tag in v0.0.1 v3.2.0 v12.34.567; do
+    if ! "$CHECK" "$tag" >/dev/null; then
+        echo "Expected release tag to pass: $tag" >&2
+        exit 1
+    fi
+done
+
+for tag in '' 3.2.0 v03.2.0 v3.02.0 v3.2.00 v3.2 v3.2.0.1 v3.2.0-rc.1 v3.2.0+build v3.2.0oops; do
+    if "$CHECK" "$tag" >/dev/null 2>&1; then
+        echo "Expected release tag to fail: $tag" >&2
+        exit 1
+    fi
+done
+
+echo 'Release tag validation tests passed.'

@@ -13,6 +13,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     curl --fail --show-error --silent --location \
       "https://binaries.sonarsource.com/Distribution/sonar-scanner-cli/sonar-scanner-cli-${SONAR_SCANNER_VERSION}.zip" \
       --output /tmp/sonar-scanner.zip && \
+    echo "ab76ab3c360025e9108be5b55be066f304a164f8b2850d2f2f333915db51bc1b  /tmp/sonar-scanner.zip" \
+      | sha256sum --check --status && \
     unzip -q /tmp/sonar-scanner.zip -d /opt && \
     mv "/opt/sonar-scanner-${SONAR_SCANNER_VERSION}" /opt/sonar-scanner && \
     rm /tmp/sonar-scanner.zip

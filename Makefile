@@ -1,8 +1,8 @@
 .PHONY: build build-php build-sonar-scanner install install-deps hooks-install shell validate lint \
 	lint-pint lint-phpcs lint-phpstan lint-phpmd lint-cs test test-hooks test-coverage \
 	test-unit-coverage test-integration-coverage coverage-merge ci audit bench \
-	scan scan-secrets scan-dependencies scan-sast scan-config scan-workflows scan-image \
-	sonar sonar-cloud sonar-up sonar-stop precheck verify preflight
+	scan scan-secrets scan-dependencies scan-sast scan-config scan-actionlint scan-workflows scan-image \
+	check-release-tag test-release-tag sonar sonar-cloud sonar-up sonar-stop precheck verify preflight
 
 DOCKER_COMPOSE ?= tools/ci/docker-compose
 PHP = tools/run-php
@@ -78,9 +78,17 @@ scan-dependencies:
 scan-sast:
 	tools/run-semgrep
 
-scan-config: test-hooks
+check-release-tag:
+	tools/ci/check-release-tag "$$RELEASE_TAG"
+
+test-release-tag:
+	tools/ci/test-release-tag
+
+scan-config: test-hooks test-release-tag
 	$(TOOLS) shellcheck -x \
 		/workspace/project/tools/ci/docker-compose \
+		/workspace/project/tools/ci/check-release-tag \
+		/workspace/project/tools/ci/test-release-tag \
 		/workspace/project/tools/install-git-hooks \
 		/workspace/project/tools/php \
 		/workspace/project/tools/php-cs-fixer \
@@ -113,8 +121,10 @@ scan-config: test-hooks
 		--exit-code 1 \
 		/workspace/project
 
-scan-workflows:
+scan-actionlint:
 	$(TOOLS) actionlint -color
+
+scan-workflows: scan-actionlint
 	tools/run-zizmor
 
 scan-image: build

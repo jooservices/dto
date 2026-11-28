@@ -41,7 +41,7 @@ Keep hooks enabled; **never bypass them with `--no-verify`**.
 - `master` — production; receives only approved release and hotfix merges
 - `develop` — integration branch for normal work
 - create `feature/*` / `fix/*` branches from the latest `develop`, then open the PR back into `develop`
-- releases: cut `release/<version>` from `develop`, stabilize, PR into `master`, tag from `master`, merge `master` back into `develop`
+- releases: choose a stable SemVer `vMAJOR.MINOR.PATCH` without leading zeros, cut `release/<version>` from `develop`, stabilize, PR into `master`, tag from `master`, merge `master` back into `develop`; pre-release tags require a separate release policy
 - hotfixes: `hotfix/*` from `master`, merged back into both `master` and `develop`
 - never commit directly to `develop` or `master`; every change arrives via PR with green checks
 
