@@ -33,7 +33,7 @@ A PHP 8.5+ attribute-driven DTO and Data library: immutable `Dto` and mutable `D
 ## Requirements
 
 - PHP `>= 8.5`
-- Extensions: `dom`, `libxml`
+- Extensions: `dom`, `libxml`, `mbstring`
 - `psr/http-message` (`fromRequest()`), optional: `psr/log` (Engine debug logging)
 - Docker with Docker Compose v2 (required for local development and quality gates)
 
