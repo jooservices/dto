@@ -129,12 +129,12 @@ flowchart TD
     Version -->|yes| Master{Tag commit is reachable from origin/master?}
     Master -->|no| Stop[Fail release]
     Master -->|yes| Setup[Build PHP image, install dependencies]
-    Setup --> Consumer[Smoke current CrawlerX and JavMeta DTO classes]
-    Consumer --> Quality[Composer validate, lint, PHPUnit coverage]
+    Setup --> Quality[Composer validate, lint, PHPUnit coverage]
     Quality --> Trivy[Scan filesystem and PHP Docker image with Trivy]
     Trivy --> SARIF[Upload filesystem SARIF]
     SARIF --> SBOM[Generate SPDX JSON SBOM]
-    SBOM --> GHRelease[Create GitHub Release with generated notes and SBOM]
+    SBOM --> Consumer[Smoke current CrawlerX and JavMeta DTO classes]
+    Consumer --> GHRelease[Create GitHub Release with generated notes and SBOM]
 ```
 
 The workflow fails if the version is invalid or the tag is not on
