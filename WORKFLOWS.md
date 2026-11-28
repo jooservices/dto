@@ -141,6 +141,10 @@ The workflow fails if the version is invalid or the tag is not on
 `origin/master`. It is therefore the publication path — the tag itself is the
 release trigger. Pre-release tags are not published by this stable release
 workflow. The consumer smoke must pass before the GitHub Release is created.
+It checks selected consumer
+source behavior against this DTO checkout; it does not resolve the consumers'
+Composer version constraints or run their full test suites. Check those
+constraints separately when choosing a release version.
 
 ## Other workflows
 
