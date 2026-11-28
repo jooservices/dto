@@ -1,0 +1,262 @@
+# Exact, expiring exceptions for the pinned PHP 8.5 Debian Trixie image.
+# Base image index: php:8.5-cli-trixie@sha256:e33c9c494e41d56e18c4e9609b98dbdeac68682916cd7d2917582492a6e15618
+# Verified on amd64, Debian 13.8, with Trivy 0.75.0 on 2026-11-29 after apt security upgrades.
+# ARM64 needs a separate native scan before architecture-specific exceptions are added.
+# Every exception expires 2027-01-10 and must be reviewed on the next image refresh.
+vulnerabilities:
+  - id: "CVE-2013-7445"
+    purls:
+      - "pkg:deb/debian/linux-libc-dev@6.12.118-1?arch=all&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: linux-libc-dev; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2019-19449"
+    purls:
+      - "pkg:deb/debian/linux-libc-dev@6.12.118-1?arch=all&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: linux-libc-dev; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2019-19814"
+    purls:
+      - "pkg:deb/debian/linux-libc-dev@6.12.118-1?arch=all&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: linux-libc-dev; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2021-3847"
+    purls:
+      - "pkg:deb/debian/linux-libc-dev@6.12.118-1?arch=all&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: linux-libc-dev; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2021-3864"
+    purls:
+      - "pkg:deb/debian/linux-libc-dev@6.12.118-1?arch=all&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: linux-libc-dev; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2024-21803"
+    purls:
+      - "pkg:deb/debian/linux-libc-dev@6.12.118-1?arch=all&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: linux-libc-dev; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2024-21963"
+    purls:
+      - "pkg:deb/debian/linux-libc-dev@6.12.118-1?arch=all&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: linux-libc-dev; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2024-58015"
+    purls:
+      - "pkg:deb/debian/linux-libc-dev@6.12.118-1?arch=all&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: linux-libc-dev; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2025-69720"
+    purls:
+      - "pkg:deb/debian/libtinfo6@6.5%2B20250216-2?arch=amd64&distro=debian-13.8"
+      - "pkg:deb/debian/ncurses-base@6.5%2B20250216-2?arch=all&distro=debian-13.8"
+      - "pkg:deb/debian/ncurses-bin@6.5%2B20250216-2?arch=amd64&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: libtinfo6, ncurses-base, ncurses-bin; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2026-0004"
+    purls:
+      - "pkg:deb/debian/linux-libc-dev@6.12.118-1?arch=all&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: linux-libc-dev; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2026-107494"
+    purls:
+      - "pkg:deb/debian/libssl3t64@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8"
+      - "pkg:deb/debian/openssl-provider-legacy@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8"
+      - "pkg:deb/debian/openssl@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: libssl3t64, openssl, openssl-provider-legacy; Trivy status: fix_deferred; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2026-119373"
+    purls:
+      - "pkg:deb/debian/libsqlite3-0@3.46.1-7%2Bdeb13u2?arch=amd64&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: libsqlite3-0; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2026-119374"
+    purls:
+      - "pkg:deb/debian/libsqlite3-0@3.46.1-7%2Bdeb13u2?arch=amd64&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: libsqlite3-0; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2026-119379"
+    purls:
+      - "pkg:deb/debian/libsqlite3-0@3.46.1-7%2Bdeb13u2?arch=amd64&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: libsqlite3-0; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2026-12064"
+    purls:
+      - "pkg:deb/debian/curl@8.14.1-2%2Bdeb13u7?arch=amd64&distro=debian-13.8"
+      - "pkg:deb/debian/libcurl4t64@8.14.1-2%2Bdeb13u7?arch=amd64&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: curl, libcurl4t64; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2026-124709"
+    purls:
+      - "pkg:deb/debian/libssl3t64@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8"
+      - "pkg:deb/debian/openssl-provider-legacy@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8"
+      - "pkg:deb/debian/openssl@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: libssl3t64, openssl, openssl-provider-legacy; Trivy status: fix_deferred; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2026-16742"
+    purls:
+      - "pkg:deb/debian/libsystemd0@257.13-1~deb13u1?arch=amd64&distro=debian-13.8"
+      - "pkg:deb/debian/libudev1@257.13-1~deb13u1?arch=amd64&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: libsystemd0, libudev1; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2026-23102"
+    purls:
+      - "pkg:deb/debian/linux-libc-dev@6.12.118-1?arch=all&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: linux-libc-dev; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2026-31568"
+    purls:
+      - "pkg:deb/debian/linux-libc-dev@6.12.118-1?arch=all&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: linux-libc-dev; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2026-46279"
+    purls:
+      - "pkg:deb/debian/linux-libc-dev@6.12.118-1?arch=all&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: linux-libc-dev; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2026-54369"
+    purls:
+      - "pkg:deb/debian/libacl1@2.3.2-2%2Bb1?arch=amd64&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: libacl1; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2026-6653"
+    purls:
+      - "pkg:deb/debian/libxml2@2.12.7%2Bdfsg%2Breally2.9.14-2.1%2Bdeb13u3?arch=amd64&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: libxml2; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2026-72042"
+    purls:
+      - "pkg:deb/debian/linux-libc-dev@6.12.118-1?arch=all&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: linux-libc-dev; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2026-74860"
+    purls:
+      - "pkg:deb/debian/libxml2@2.12.7%2Bdfsg%2Breally2.9.14-2.1%2Bdeb13u3?arch=amd64&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: libxml2; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2026-76642"
+    purls:
+      - "pkg:deb/debian/bsdutils@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1"
+      - "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+      - "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+      - "pkg:deb/debian/libmount1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+      - "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+      - "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+      - "pkg:deb/debian/login@4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1"
+      - "pkg:deb/debian/mount@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+      - "pkg:deb/debian/util-linux@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: bsdutils, libblkid1, liblastlog2-2, libmount1, libsmartcols1, libuuid1, login, mount, util-linux; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2026-78408"
+    purls:
+      - "pkg:deb/debian/bsdutils@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1"
+      - "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+      - "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+      - "pkg:deb/debian/libmount1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+      - "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+      - "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+      - "pkg:deb/debian/login@4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1"
+      - "pkg:deb/debian/mount@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+      - "pkg:deb/debian/util-linux@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: bsdutils, libblkid1, liblastlog2-2, libmount1, libsmartcols1, libuuid1, login, mount, util-linux; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2026-78409"
+    purls:
+      - "pkg:deb/debian/bsdutils@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1"
+      - "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+      - "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+      - "pkg:deb/debian/libmount1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+      - "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+      - "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+      - "pkg:deb/debian/login@4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1"
+      - "pkg:deb/debian/mount@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+      - "pkg:deb/debian/util-linux@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: bsdutils, libblkid1, liblastlog2-2, libmount1, libsmartcols1, libuuid1, login, mount, util-linux; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2026-78410"
+    purls:
+      - "pkg:deb/debian/bsdutils@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1"
+      - "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+      - "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+      - "pkg:deb/debian/libmount1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+      - "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+      - "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+      - "pkg:deb/debian/login@4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1"
+      - "pkg:deb/debian/mount@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+      - "pkg:deb/debian/util-linux@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: bsdutils, libblkid1, liblastlog2-2, libmount1, libsmartcols1, libuuid1, login, mount, util-linux; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2026-8458"
+    purls:
+      - "pkg:deb/debian/curl@8.14.1-2%2Bdeb13u7?arch=amd64&distro=debian-13.8"
+      - "pkg:deb/debian/libcurl4t64@8.14.1-2%2Bdeb13u7?arch=amd64&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: curl, libcurl4t64; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2026-86138"
+    purls:
+      - "pkg:deb/debian/libxml2@2.12.7%2Bdfsg%2Breally2.9.14-2.1%2Bdeb13u3?arch=amd64&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: libxml2; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2026-86139"
+    purls:
+      - "pkg:deb/debian/libxml2@2.12.7%2Bdfsg%2Breally2.9.14-2.1%2Bdeb13u3?arch=amd64&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: libxml2; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2026-86140"
+    purls:
+      - "pkg:deb/debian/libxml2@2.12.7%2Bdfsg%2Breally2.9.14-2.1%2Bdeb13u3?arch=amd64&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: libxml2; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2026-86142"
+    purls:
+      - "pkg:deb/debian/libxml2@2.12.7%2Bdfsg%2Breally2.9.14-2.1%2Bdeb13u3?arch=amd64&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: libxml2; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2026-86143"
+    purls:
+      - "pkg:deb/debian/libxml2@2.12.7%2Bdfsg%2Breally2.9.14-2.1%2Bdeb13u3?arch=amd64&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: libxml2; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2026-86144"
+    purls:
+      - "pkg:deb/debian/libxml2@2.12.7%2Bdfsg%2Breally2.9.14-2.1%2Bdeb13u3?arch=amd64&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: libxml2; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2026-89675"
+    purls:
+      - "pkg:deb/debian/linux-libc-dev@6.12.118-1?arch=all&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: linux-libc-dev; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2026-90315"
+    purls:
+      - "pkg:deb/debian/linux-libc-dev@6.12.118-1?arch=all&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: linux-libc-dev; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2026-9538"
+    purls:
+      - "pkg:deb/debian/perl-base@5.40.1-6%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: perl-base; Trivy status: fix_deferred; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2026-98118"
+    purls:
+      - "pkg:deb/debian/linux-libc-dev@6.12.118-1?arch=all&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: linux-libc-dev; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2026-98364"
+    purls:
+      - "pkg:deb/debian/linux-libc-dev@6.12.118-1?arch=all&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: linux-libc-dev; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2026-99679"
+    purls:
+      - "pkg:deb/debian/linux-libc-dev@6.12.118-1?arch=all&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: linux-libc-dev; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2026-99709"
+    purls:
+      - "pkg:deb/debian/linux-libc-dev@6.12.118-1?arch=all&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: linux-libc-dev; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."
+  - id: "CVE-2026-99748"
+    purls:
+      - "pkg:deb/debian/linux-libc-dev@6.12.118-1?arch=all&distro=debian-13.8"
+    expired_at: 2027-01-10
+    statement: "Pinned Debian 13.8 amd64 image; packages: linux-libc-dev; Trivy status: affected; no fixed Debian Trixie version reported on 2026-11-29. Recheck at the next base refresh."

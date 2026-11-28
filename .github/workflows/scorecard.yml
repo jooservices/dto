@@ -14,8 +14,7 @@ concurrency:
 jobs:
   scorecard:
     name: Scorecard Analysis
-    # ossf/scorecard-action's publish_results requires a verifiable GitHub-hosted
-    # GitHub-hosted runner is required for verifiable Scorecard attestation.
+    # publish_results requires a GitHub-hosted Ubuntu runner.
     runs-on: ubuntu-latest
     permissions:
       security-events: write
@@ -24,19 +23,19 @@ jobs:
       actions: read
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
 
       - name: Run OpenSSF Scorecard
-        uses: ossf/scorecard-action@v2.4.4
+        uses: ossf/scorecard-action@fa7117db83c52d787ae5a89f350999701505d78e # v2.5.0
         with:
           results_file: results.sarif
           results_format: sarif
           publish_results: true
 
       - name: Upload SARIF results
-        uses: github/codeql-action/upload-sarif@v4
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           sarif_file: results.sarif
