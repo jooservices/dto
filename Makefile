@@ -1,14 +1,24 @@
-.PHONY: build install hooks-install shell validate lint test test-hooks test-coverage ci audit bench \
-	scan scan-secrets scan-dependencies scan-sast scan-config scan-workflows scan-image sonar sonar-up sonar-stop preflight
+.PHONY: build build-php build-sonar-scanner install install-deps hooks-install shell validate lint \
+	lint-pint lint-phpcs lint-phpstan lint-phpmd lint-cs test test-hooks test-coverage \
+	test-unit-coverage test-integration-coverage coverage-merge ci audit bench \
+	scan scan-secrets scan-dependencies scan-sast scan-config scan-workflows scan-image \
+	sonar sonar-cloud sonar-up sonar-stop precheck verify preflight
 
 DOCKER_COMPOSE ?= tools/ci/docker-compose
 PHP = tools/run-php
 TOOLS = $(DOCKER_COMPOSE) --profile tools run --rm --no-deps
 
-build:
-	$(DOCKER_COMPOSE) --profile tools build php sonar-scanner
+build: build-php build-sonar-scanner
 
-install: build
+build-php:
+	$(DOCKER_COMPOSE) build php
+
+build-sonar-scanner:
+	$(DOCKER_COMPOSE) --profile tools build sonar-scanner
+
+install: build install-deps
+
+install-deps:
 	$(PHP) composer install --no-interaction --prefer-dist
 
 hooks-install:
@@ -23,6 +33,9 @@ validate:
 lint:
 	$(PHP) composer lint
 
+lint-pint lint-phpcs lint-phpstan lint-phpmd lint-cs:
+	$(PHP) composer lint:$(patsubst lint-%,%,$@)
+
 test:
 	$(PHP) composer test
 
@@ -31,6 +44,20 @@ test-hooks:
 
 test-coverage:
 	$(PHP) composer test:coverage
+
+test-unit-coverage test-integration-coverage:
+	mkdir -p build/coverage
+	$(DOCKER_COMPOSE) run --rm php ./vendor/bin/phpunit \
+		--testsuite=$(if $(filter test-unit-coverage,$@),Unit,Integration) \
+		--coverage-clover=build/coverage/clover-$(if $(filter test-unit-coverage,$@),Unit,Integration).xml
+
+COVERAGE_INPUT_DIR ?= build/coverage
+coverage-merge:
+	$(DOCKER_COMPOSE) run --rm php php tools/coverage-enforce.php $(COVERAGE_INPUT_DIR)/clover-Unit.xml
+	$(DOCKER_COMPOSE) run --rm php php tools/coverage-enforce.php $(COVERAGE_INPUT_DIR)/clover-Integration.xml
+	$(DOCKER_COMPOSE) run --rm php php tools/coverage-merge.php \
+		$(COVERAGE_INPUT_DIR)/clover-Unit.xml $(COVERAGE_INPUT_DIR)/clover-Integration.xml \
+		build/coverage/clover-combined.xml
 
 audit:
 	$(PHP) composer audit
@@ -104,4 +131,20 @@ sonar-stop:
 sonar: ci
 	tools/run-sonar
 
-preflight: build validate ci audit scan sonar
+# SonarCloud requires GitHub Actions PR metadata; local sonar always uses the
+# shared SonarQube server. Both consume the same merged coverage report.
+sonar-cloud: build-sonar-scanner
+	@test -f build/coverage/clover-combined.xml
+	cp build/coverage/clover-combined.xml coverage.xml
+	tools/run-sonar-cloud \
+		"-Dsonar.pullrequest.key=$(SONAR_PR_KEY)" \
+		"-Dsonar.pullrequest.branch=$(SONAR_PR_BRANCH)" \
+		"-Dsonar.pullrequest.base=$(SONAR_PR_BASE)"
+
+precheck: build-php install-deps validate lint test test-hooks scan-secrets
+
+# Shared local gates mirror the Make targets used by the PR CI jobs. The PR
+# metadata dependent SonarCloud upload is the one CI-only counterpart of sonar.
+verify: build install-deps validate lint test-unit-coverage test-integration-coverage coverage-merge audit scan sonar
+
+preflight: verify

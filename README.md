@@ -151,16 +151,18 @@ service reserves up to 4 GB RAM and keeps project data in named volumes.
 | `make test-coverage` | PHPUnit with Clover coverage |
 | `make audit` | Composer audit |
 | `make bench` | phpbench |
-| `make ci` | lint + coverage run (local CI parity) |
+| `make ci` | Composer lint and combined coverage check |
+| `make precheck` | Fast local gate: dependency validation, lint, unit/integration tests, hook tests, and secret scans |
+| `make verify` | Complete local gate using the same Make checks as PR CI, plus the local SonarQube quality gate |
 | `make scan` | Gitleaks, OSV, Semgrep, Trivy, actionlint, zizmor, ShellCheck, and Hadolint in Project Docker |
 | `make sonar-up` | Start the shared local SonarQube Community Build server |
 | `make sonar` | Local SonarQube analysis and blocking quality-gate result; requires `JOOSERVICES_DTO_SONAR_LOCAL_TOKEN` in `Sites/.env` |
 | `make sonar-stop` | Stop the shared SonarQube server without deleting its data |
-| `make preflight` | Full local quality gate before commit |
+| `make preflight` | Full pre-commit quality gate (`make verify`) |
 
 Every linter runs at **maximum strictness with no ignore lists** — fix issues at the source instead of suppressing them.
 
-Git hooks run `make preflight` before commits and scan pushed history against `origin/develop` before pushes. They fail closed when Docker tools, the local Sonar token, the GitHub token for online zizmor audits, or the base ref is missing, or when a blocking finding is reported. GitHub-side checks that need pull-request metadata or upload results still run on the PR.
+Git hooks run `make preflight` before commits and scan each pushed ref update before pushes. Newly created refs use `origin/develop` as the scan base unless `DTO_GITLEAKS_BASE_REF` names another ancestor. Hooks fail closed when Docker tools, the local Sonar token, the GitHub token for online zizmor audits, or the required Git history is unavailable, or when a blocking finding is reported. PR CI invokes the same Make targets for shared checks. SonarCloud uses `make sonar-cloud` with GitHub Actions PR metadata; `make sonar` keeps the local SonarQube server and quality gate. GitHub-only dependency review and result uploads still run on the PR.
 
 IDE setup: Cursor / VS Code — install recommended workspace extensions; format-on-save runs Pint via `tools/pint` (Docker). PHPStorm — inspection profile + Pint file watcher.
 
