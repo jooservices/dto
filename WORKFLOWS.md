@@ -76,6 +76,7 @@ flowchart LR
     L --> S[Security matrix]
     V --> PDS[Project Docker scans]
     T --> C[Coverage upload]
+    L --> CC[Changed source coverage: Xdebug full suite]
     S --> C
 
     V --- V1[Checkout, build PHP image]
@@ -92,13 +93,22 @@ flowchart LR
     C --- C1[Download coverage artifact]
     C --- C2[Enforce 85% per-suite floor and merge reports]
     C --- C3[Upload to Codecov and SonarQube]
+    CC --- CC1[100% executable lines and branches in changed src PHP files]
 ```
 
 `Project Docker scans` depends on `Validate` and runs independently of the
 lint, test, security, and coverage jobs. `Lint` depends on `Validate`; the test
 and security matrices depend on `Lint`; coverage depends on both the test and
-security matrices. The `make scan` job runs the project's Docker-backed local
-scanner target on the full PR history.
+security matrices. The changed source coverage job runs the full suite with
+Xdebug branch coverage only when PHP source files differ from `develop`. For
+PRs into `develop`, it compares against the merge base; for a release PR into
+`master`, it compares the source trees directly so previously accepted changes
+are not retested as new work. It requires 100% executable line and branch
+coverage for each changed file while the existing 85% per-suite floor remains
+in place. Xdebug is built in a separate `php-coverage` image; existing lint,
+test, scan, and release jobs continue to build the PCOV-only `php` image. The
+`make scan` job runs
+the project's Docker-backed local scanner target on the full PR history.
 
 ## CI post-merge (`ci-post-merge.yml`)
 

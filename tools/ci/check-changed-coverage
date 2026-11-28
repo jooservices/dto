@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")/../.."
+base_ref="${DTO_COVERAGE_BASE_REF:-origin/develop}"
+git rev-parse --verify "${base_ref}^{commit}" >/dev/null
+merge_base="$(git merge-base "$base_ref" HEAD)"
+comparison_ref="$merge_base"
+if [[ "${DTO_COVERAGE_COMPARE_TREE:-false}" == true ]]; then
+    comparison_ref="$base_ref"
+fi
+
+mapfile -d '' changed_files < <(
+    {
+        git diff --name-only --diff-filter=ACMRT -z "$comparison_ref" HEAD -- src
+        git diff --name-only --diff-filter=ACMRT -z -- src
+        git ls-files --others --exclude-standard -z -- src
+    } | sort -zu
+)
+
+source_files=()
+for path in "${changed_files[@]}"; do
+    [[ "$path" == src/*.php && -f "$path" ]] && source_files+=("$path")
+done
+
+if (( ${#source_files[@]} == 0 )); then
+    echo 'No changed src PHP files; coverage gate skipped.'
+    exit 0
+fi
+
+mkdir -p build/coverage
+rm -rf build/coverage/changed-jsonl
+rm -f build/coverage/changed-paths.php
+make build-php-coverage
+if [[ ! -f vendor/autoload.php ]]; then
+    make build-php
+    make install-deps
+fi
+tools/ci/docker-compose run --rm --no-deps -e XDEBUG_MODE=coverage php-coverage \
+    php -d pcov.enabled=0 -d memory_limit=1G ./vendor/bin/phpunit --path-coverage \
+    --coverage-jsonl=build/coverage/changed-jsonl \
+    --coverage-php=build/coverage/changed-paths.php
+tools/ci/docker-compose run --rm --no-deps php-coverage \
+    php tools/coverage-changed.php build/coverage/changed-jsonl \
+    build/coverage/changed-paths.php "${source_files[@]}"

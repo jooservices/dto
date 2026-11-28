@@ -77,6 +77,7 @@ Run the complete gate before every commit. The scanners run as one-shot Project 
 | `make lint` | Pint (`per` preset), PHPCS (full `PSR12`), PHPStan (max level), PHPMD, PHP-CS-Fixer (PHPDoc-only) |
 | `make test` | PHPUnit Unit + Integration suites |
 | `make test-coverage` | Coverage run (CI enforces an 85% per-suite Clover floor) |
+| `make test-changed-coverage` | Full Unit + Integration Xdebug run; each changed `src/` PHP file must have 100% line and branch coverage against `origin/develop` (override with `DTO_COVERAGE_BASE_REF`) |
 | `make audit` | Composer audit |
 | `make bench` | phpbench |
 | `make ci` | lint + coverage run (local CI parity) |
@@ -84,7 +85,7 @@ Run the complete gate before every commit. The scanners run as one-shot Project 
 | `make sonar-up` | Start the on-demand Shared Docker SonarQube Community Build service |
 | `make sonar` | Local SonarQube analysis with coverage and a blocking quality-gate result |
 | `make sonar-stop` | Stop the shared SonarQube service while preserving its named volumes |
-| `make preflight` | build + validation + lint + Unit/Integration tests + coverage floor + Composer audit + all scanners + Sonar quality gate |
+| `make preflight` | build + validation + lint + Unit/Integration tests + coverage floor + changed-source coverage + Composer audit + all scanners + Sonar quality gate |
 
 The `Project Docker scans` job runs `make scan` after `Validate`, independently of the lint, test, security, and coverage jobs. Within CI, `Lint` follows `Validate`; the test and security matrices follow `Lint`; `Coverage upload` follows both test and security. See [WORKFLOWS.md](WORKFLOWS.md#pull-request-flow) for the current job graph. Other PR workflows provide checks such as Dependency Review, CodeQL, commit-message and PR-title validation, and path labels. Local scans do not replace GitHub-side checks or reporting; the PR must pass every check configured for the repository.
 
@@ -99,6 +100,7 @@ Coding rules:
 
 - every behavior change ships with tests; bug fixes ship with a regression test named after the tracked defect ID (for example `C1HiddenPreservedOnWith`)
 - unit and integration suites each independently stay above the 85% CI coverage floor
+- changed production PHP files reach 100% executable line and branch coverage across both suites; the PR CI job fails on uncovered branches even when all lines execute
 - public API changes update the README / relevant docs in the same PR
 
 ## Pull requests

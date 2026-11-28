@@ -45,6 +45,9 @@ jobs:
       - name: Composer validate
         run: make validate
 
+      - name: Test changed coverage gate
+        run: make test-coverage-gate
+
   lint:
     name: Lint (${{ matrix.name }})
     needs: [validate]
@@ -206,6 +209,32 @@ jobs:
           name: coverage-${{ matrix.suite }}
           path: build/coverage/clover-${{ matrix.suite }}.xml
           if-no-files-found: error
+
+  changed-coverage:
+    name: Changed source coverage
+    needs: [lint]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Cache Composer vendor
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: vendor
+          key: composer-vendor-${{ hashFiles('composer.lock') }}
+          restore-keys: |
+            composer-vendor-
+
+      - name: Enforce complete coverage for changed source files
+        env:
+          DTO_COVERAGE_BASE_REF: origin/develop
+          DTO_COVERAGE_COMPARE_TREE: ${{ github.base_ref == 'master' }}
+        run: make test-changed-coverage
 
   coverage:
     name: Coverage upload
