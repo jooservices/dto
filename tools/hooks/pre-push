@@ -5,10 +5,38 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
 
 BASE_REF="${DTO_GITLEAKS_BASE_REF:-origin/develop}"
-if ! git rev-parse --verify --quiet "${BASE_REF}^{commit}" >/dev/null; then
-    echo "Cannot scan pushed history: fetch or set DTO_GITLEAKS_BASE_REF (currently $BASE_REF)." >&2
-    exit 1
-fi
 
-tools/run-gitleaks history-range "${BASE_REF}..HEAD"
+# Git supplies the refs actually being pushed on stdin. HEAD can point to an
+# unrelated branch when a developer pushes a named ref.
+while read -r local_ref local_sha remote_ref remote_sha; do
+    if [[ ! "$local_sha" =~ ^[0-9a-fA-F]{40}([0-9a-fA-F]{24})?$ \
+        || ! "$remote_sha" =~ ^[0-9a-fA-F]{40}([0-9a-fA-F]{24})?$ ]]; then
+        echo "Cannot scan pushed history: invalid object ID for $local_ref -> $remote_ref." >&2
+        exit 1
+    fi
+
+    # Deleting a remote ref introduces no commits.
+    [[ "$local_sha" =~ ^0+$ ]] && continue
+    if ! git cat-file -e "${local_sha}^{commit}" 2>/dev/null; then
+        echo "Cannot scan pushed history: local object $local_sha is unavailable." >&2
+        exit 1
+    fi
+
+    if [[ "$remote_sha" =~ ^0+$ ]]; then
+        if ! git rev-parse --verify --quiet "${BASE_REF}^{commit}" >/dev/null \
+            || ! git merge-base --is-ancestor "$BASE_REF" "$local_sha"; then
+            echo "Cannot scan new ref $local_ref: fetch an ancestor or set DTO_GITLEAKS_BASE_REF." >&2
+            exit 1
+        fi
+        range="${BASE_REF}..${local_sha}"
+    else
+        if ! git cat-file -e "${remote_sha}^{commit}" 2>/dev/null; then
+            echo "Cannot scan pushed history: remote object $remote_sha is unavailable locally; fetch it first." >&2
+            exit 1
+        fi
+        range="${remote_sha}..${local_sha}"
+    fi
+
+    tools/run-gitleaks history-range "$range"
+done
 exec make test

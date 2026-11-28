@@ -73,6 +73,7 @@ jobs:
           format: sarif
           output: trivy-fs.sarif
           severity: CRITICAL,HIGH
+          limit-severities-for-sarif: true
           exit-code: '1'
           scanners: vuln,misconfig,secret
           trivyignores: .trivyignore.yaml
@@ -89,6 +90,7 @@ jobs:
           format: sarif
           output: trivy-image.sarif
           severity: CRITICAL,HIGH
+          limit-severities-for-sarif: true
           exit-code: '1'
           scanners: vuln,secret
           trivyignores: .trivyignore.yaml

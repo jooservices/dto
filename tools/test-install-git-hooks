@@ -195,6 +195,145 @@ HOOK
     fi
 }
 
+test_linked_worktree_isolation() {
+    local repo linked shared_hooks private_hooks shared_before
+
+    repo="$(new_repo linked-main)"
+    git -C "$repo" add tools
+    git -C "$repo" -c user.name=Test -c user.email=test@example.invalid \
+        commit --quiet -m 'Initial hook fixtures'
+    shared_hooks="$(git -C "$repo" rev-parse --path-format=absolute --git-path hooks)"
+    cat > "$shared_hooks/post-checkout" <<'HOOK'
+#!/usr/bin/env bash
+printf 'inherited post-checkout hook\n'
+HOOK
+    chmod +x "$shared_hooks/post-checkout"
+    run_installer "$repo" >/dev/null
+    shared_before="$(<"$shared_hooks/pre-push")"
+
+    linked="$TEST_ROOT/linked-worktree"
+    git -C "$repo" worktree add --quiet -b linked "$linked" >/dev/null
+    run_installer "$linked" >/dev/null
+    private_hooks="$(git -C "$linked" rev-parse --path-format=absolute --git-dir)/hooks"
+
+    if [[ "$(git -C "$linked" config --worktree --get core.hooksPath)" == "$private_hooks" \
+        && "$(<"$shared_hooks/pre-push")" == "$shared_before" \
+        && "$(<"$private_hooks/pre-push")" == *"$linked/tools/hooks/pre-push"* \
+        && "$(<"$shared_hooks/pre-push")" == *"$repo/tools/hooks/pre-push"* \
+        && -x "$private_hooks/post-checkout" \
+        && "$(<"$private_hooks/post-checkout")" == *"$shared_hooks/post-checkout"* ]]; then
+        pass "linked worktree uses private DTO hooks and preserves inherited hooks"
+    else
+        fail "linked worktree did not isolate hooks or preserve inherited hooks"
+    fi
+
+    run_installer "$linked" >/dev/null
+    if [[ "$(git -C "$linked" config --worktree --get core.hooksPath)" == "$private_hooks" ]]; then
+        pass "linked worktree hook installation is idempotent"
+    else
+        fail "linked worktree hook installation changed hooksPath"
+    fi
+}
+
+test_inherited_unknown_hook_refusal() {
+    local repo linked shared_hooks private_hooks
+
+    repo="$(new_repo inherited-unknown)"
+    git -C "$repo" add tools
+    git -C "$repo" -c user.name=Test -c user.email=test@example.invalid \
+        commit --quiet -m 'Initial hook fixtures'
+    shared_hooks="$(git -C "$repo" rev-parse --path-format=absolute --git-path hooks)"
+    cat > "$shared_hooks/pre-push" <<'HOOK'
+#!/usr/bin/env bash
+printf 'user-owned pre-push hook\n'
+HOOK
+    chmod +x "$shared_hooks/pre-push"
+    linked="$TEST_ROOT/inherited-unknown-worktree"
+    git -C "$repo" worktree add --quiet -b linked "$linked" >/dev/null
+    private_hooks="$(git -C "$linked" rev-parse --path-format=absolute --git-dir)/hooks"
+
+    expect_installer_failure "$linked" "Refusing to replace inherited non-DTO Git hook"
+    if [[ ! -e "$private_hooks/pre-push" \
+        && ! -e "$(git -C "$linked" rev-parse --path-format=absolute --git-dir)/config.worktree" \
+        && "$(<"$shared_hooks/pre-push")" == *"user-owned pre-push hook"* ]]; then
+        pass "unknown inherited hook refusal leaves linked worktree untouched"
+    else
+        fail "unknown inherited hook refusal changed a hook or configuration"
+    fi
+}
+
+test_pre_push_scans_proposed_refs() {
+    local repo base first second zero missing scan_log make_log
+
+    repo="$(new_repo pre-push-refs)"
+    cat > "$repo/tools/run-gitleaks" <<'MOCK'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >> "$DTO_HOOK_TEST_SCAN_LOG"
+MOCK
+    chmod +x "$repo/tools/run-gitleaks"
+    mkdir -p "$TEST_ROOT/bin"
+    cat > "$TEST_ROOT/bin/make" <<'MOCK'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >> "$DTO_HOOK_TEST_MAKE_LOG"
+MOCK
+    chmod +x "$TEST_ROOT/bin/make"
+
+    git -C "$repo" -c user.name=Test -c user.email=test@example.invalid \
+        commit --quiet --allow-empty -m Base
+    base="$(git -C "$repo" rev-parse HEAD)"
+    git -C "$repo" -c user.name=Test -c user.email=test@example.invalid \
+        commit --quiet --allow-empty -m First
+    first="$(git -C "$repo" rev-parse HEAD)"
+    git -C "$repo" -c user.name=Test -c user.email=test@example.invalid \
+        commit --quiet --allow-empty -m Second
+    second="$(git -C "$repo" rev-parse HEAD)"
+    git -C "$repo" checkout --quiet --detach "$base"
+    zero="$(printf '%040d' 0)"
+    scan_log="$TEST_ROOT/pre-push-scans"
+    make_log="$TEST_ROOT/pre-push-make"
+
+    printf 'refs/heads/other %s refs/heads/other %s\nrefs/heads/new %s refs/heads/new %s\n' \
+        "$second" "$first" "$second" "$zero" \
+        | (cd "$repo" && DTO_GITLEAKS_BASE_REF="$base" \
+            DTO_HOOK_TEST_SCAN_LOG="$scan_log" DTO_HOOK_TEST_MAKE_LOG="$make_log" \
+            PATH="$TEST_ROOT/bin:$PATH" tools/hooks/pre-push origin unused)
+
+    if [[ "$(sed -n '1p' "$scan_log")" == "history-range $first..$second" \
+        && "$(sed -n '2p' "$scan_log")" == "history-range $base..$second" \
+        && "$(wc -l < "$scan_log")" -eq 2 \
+        && "$(<"$make_log")" == test ]]; then
+        pass "pre-push scans each proposed ref instead of HEAD"
+    else
+        fail "pre-push scanned the wrong ref range or skipped a proposed ref"
+    fi
+
+    : > "$scan_log"
+    : > "$make_log"
+    printf 'refs/heads/deleted %s refs/heads/deleted %s\n' "$zero" "$first" \
+        | (cd "$repo" && DTO_GITLEAKS_BASE_REF="$base" \
+            DTO_HOOK_TEST_SCAN_LOG="$scan_log" DTO_HOOK_TEST_MAKE_LOG="$make_log" \
+            PATH="$TEST_ROOT/bin:$PATH" tools/hooks/pre-push origin unused)
+    if [[ ! -s "$scan_log" && "$(<"$make_log")" == test ]]; then
+        pass "pre-push deletion introduces no commits to scan"
+    else
+        fail "pre-push deletion ran an unexpected scan"
+    fi
+
+    : > "$scan_log"
+    : > "$make_log"
+    missing="$(printf 'f%.0s' {1..40})"
+    if printf 'refs/heads/other %s refs/heads/other %s\n' "$second" "$missing" \
+        | (cd "$repo" && DTO_GITLEAKS_BASE_REF="$base" \
+            DTO_HOOK_TEST_SCAN_LOG="$scan_log" DTO_HOOK_TEST_MAKE_LOG="$make_log" \
+            PATH="$TEST_ROOT/bin:$PATH" tools/hooks/pre-push origin unused) >/dev/null 2>&1; then
+        fail "pre-push accepted a remote object unavailable locally"
+    elif [[ ! -s "$scan_log" && ! -s "$make_log" ]]; then
+        pass "pre-push fails closed when the remote object is unavailable"
+    else
+        fail "pre-push continued after an unavailable remote object"
+    fi
+}
+
 assert_header_accepted() {
     local header="$1"
     local message_file="$TEST_ROOT/commit-message"
@@ -233,6 +372,9 @@ test_external_hooks_path_refusal
 test_unknown_hook_refusal
 test_unrelated_hook_preservation
 test_recognized_captainhook_cleanup
+test_linked_worktree_isolation
+test_inherited_unknown_hook_refusal
+test_pre_push_scans_proposed_refs
 test_commit_headers
 
 if [[ "$FAILED" -ne 0 ]]; then
