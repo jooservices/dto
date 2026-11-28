@@ -1,0 +1,45 @@
+name: Consumer compatibility smoke
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: CrawlerX and JavMeta
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout DTO develop
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: develop
+          persist-credentials: false
+
+      - name: Checkout CrawlerX develop
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: jooservices/crawlerx
+          ref: develop
+          path: build/consumers/crawlerx
+          persist-credentials: false
+
+      - name: Checkout JavMeta develop
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: jooservices/javmeta
+          ref: develop
+          path: build/consumers/javmeta
+          persist-credentials: false
+
+      - name: Build PHP image
+        run: tools/ci/docker-compose build php
+
+      - name: Install DTO runtime dependencies
+        run: tools/ci/docker-compose run --rm php composer install --no-dev --no-scripts --no-plugins --no-interaction --prefer-dist
+
+      - name: Smoke current consumer DTO classes
+        run: tools/ci/docker-compose run --rm php php tools/ci/consumer-smoke.php

@@ -10,16 +10,67 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
-permissions:
-  contents: write
-  security-events: write
-  actions: read
-
 jobs:
+  consumer-smoke:
+    name: Consumer compatibility smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout release tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Validate release version
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: make check-release-tag
+
+      - name: Verify tag commit is on master
+        run: |
+          git fetch origin master
+          if ! git merge-base --is-ancestor "${GITHUB_SHA}" origin/master; then
+            echo "Refusing release: tag commit is not on origin/master"
+            exit 1
+          fi
+
+      - name: Checkout CrawlerX develop
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: jooservices/crawlerx
+          ref: develop
+          path: build/consumers/crawlerx
+          persist-credentials: false
+
+      - name: Checkout JavMeta develop
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: jooservices/javmeta
+          ref: develop
+          path: build/consumers/javmeta
+          persist-credentials: false
+
+      - name: Build PHP image
+        run: tools/ci/docker-compose build php
+
+      - name: Install DTO runtime dependencies
+        run: tools/ci/docker-compose run --rm php composer install --no-dev --no-scripts --no-plugins --no-interaction --prefer-dist
+
+      - name: Smoke current consumer DTO classes
+        run: tools/ci/docker-compose run --rm php php tools/ci/consumer-smoke.php
+
   release:
     name: Release
+    needs: [consumer-smoke]
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: write
+      security-events: write
+      actions: read
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

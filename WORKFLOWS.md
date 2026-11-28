@@ -123,12 +123,13 @@ GitHub tag trigger alone is not version validation. Runs are not cancelled.
 
 ```mermaid
 flowchart TD
-    Tag[Push v*.*.* tag] --> Checkout[Checkout full history]
-    Checkout --> Version{Valid stable SemVer tag?}
+    Tag[Push v*.*.* tag] --> SmokeJob[Read-only consumer smoke job]
+    SmokeJob --> Version{Valid stable SemVer tag?}
     Version -->|no| Stop[Fail release]
     Version -->|yes| Master{Tag commit is reachable from origin/master?}
     Master -->|no| Stop[Fail release]
-    Master -->|yes| Setup[Build PHP image, install dependencies]
+    Master -->|yes| Consumer[Smoke current CrawlerX and JavMeta DTO classes]
+    Consumer -->|pass| Setup[Write-capable release job: build PHP and install dependencies]
     Setup --> Quality[Composer validate, lint, PHPUnit coverage]
     Quality --> Trivy[Scan filesystem and PHP Docker image with Trivy]
     Trivy --> SARIF[Upload filesystem SARIF]
@@ -139,13 +140,18 @@ flowchart TD
 The workflow fails if the version is invalid or the tag is not on
 `origin/master`. It is therefore the publication path — the tag itself is the
 release trigger. Pre-release tags are not published by this stable release
-workflow.
+workflow. The read-only consumer job must pass before the write-capable release
+job starts, so consumer PHP source does not execute with release permissions.
+It checks selected consumer source behavior against this DTO checkout. It does
+not resolve the consumers' Composer version constraints or run their full test
+suites. Check those constraints separately when choosing a release version.
 
 ## Other workflows
 
 | Workflow | Trigger | Flow / result |
 | --- | --- | --- |
 | `codeql.yml` | Push/PR on `master` or `develop`; Monday 06:00 UTC | Checkout → initialize CodeQL for GitHub Actions only → analyze and publish security results. |
+| `consumer-smoke.yml` | Daily 03:00 UTC | Check out DTO `develop` and current CrawlerX/JavMeta `develop`; run selected real consumer DTO hydration and serialization checks. This does not run on PRs. |
 | `commitlint.yml` | PR opened, edited, synchronized, reopened | Checkout full history → validate every PR commit against `.github/commitlint.config.mjs`. |
 | `semantic-pr.yml` | PR opened, edited, synchronized | Validate PR title type and require an uppercase first subject character. |
 | `pr-labeler.yml` | PR opened, synchronized, reopened | Checkout → apply labels from `.github/labeler.yml` based on changed paths. |
@@ -166,6 +172,7 @@ gantt
     section Monday
     OpenSSF Scorecard      :milestone, 00:00, 0m
     Stale (also daily)     :milestone, 01:00, 0m
+    Consumer smoke         :milestone, 03:00, 0m
     Workflow audit         :milestone, 03:00, 0m
     Link check             :milestone, 04:00, 0m
     CodeQL                 :milestone, 06:00, 0m
