@@ -90,10 +90,17 @@ jobs:
         run: make ${{ matrix.target }}
 
   security:
-    name: Dependency review
+    name: Security (${{ matrix.name }})
     needs: [lint]
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - name: Dependencies
+          - name: Secrets
+          - name: SAST
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -102,9 +109,11 @@ jobs:
           persist-credentials: false
 
       - name: Build PHP image
+        if: matrix.name == 'Dependencies'
         run: make build-php
 
       - name: Cache Composer vendor
+        if: matrix.name == 'Dependencies'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: vendor-cache
         with:
@@ -114,14 +123,24 @@ jobs:
             composer-vendor-
 
       - name: Install dependencies
-        if: steps.vendor-cache.outputs.cache-hit != 'true'
+        if: matrix.name == 'Dependencies' && steps.vendor-cache.outputs.cache-hit != 'true'
         run: make install-deps
 
       - name: Composer audit
+        if: matrix.name == 'Dependencies'
         run: make audit
 
       - name: Dependency Review
+        if: matrix.name == 'Dependencies'
         uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
+
+      - name: Gitleaks
+        if: matrix.name == 'Secrets'
+        run: make scan-secrets
+
+      - name: Semgrep
+        if: matrix.name == 'SAST'
+        run: make scan-sast
 
   project-docker-scans:
     name: Project Docker scans
