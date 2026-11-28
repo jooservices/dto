@@ -10,7 +10,7 @@
 [![Total Downloads](https://img.shields.io/packagist/dt/jooservices/dto)](https://packagist.org/packages/jooservices/dto)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-A PHP 8.5+ attribute-driven DTO and Data library: immutable `Dto` and mutable `Data` objects, constructor-first hydration, opt-in validation, serialization control, collections, and JSON Schema / OpenAPI generation. One runtime dependency: `psr/http-message` (interface-only).
+A PHP 8.5+ attribute-driven DTO and Data library: immutable `Dto` and mutable `Data` objects, constructor-first hydration, opt-in validation, serialization control, collections, and JSON Schema / OpenAPI generation. One third-party runtime package: `psr/http-message` (interface-only).
 
 > [!WARNING]
 > **`v3.0.0` is a complete ground-up rebuild of this package and is NOT backward compatible with any previous version (`v1.x`, `v2.x`).**
@@ -40,8 +40,11 @@ A PHP 8.5+ attribute-driven DTO and Data library: immutable `Dto` and mutable `D
 ## Installation
 
 ```bash
-composer require jooservices/dto:^3.0
+composer require jooservices/dto:^4.0
 ```
+
+Projects requiring `^3.0` remain on the v3 line until they update their
+Composer constraint. Version 4 requires `mbstring` in the installation environment.
 
 ## Quick start
 

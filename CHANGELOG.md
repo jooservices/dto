@@ -9,6 +9,19 @@ All notable changes to this package are documented in this file. Format follows 
 
 ## [Unreleased]
 
+## [4.0.0] - 2026-11-29
+
+### Breaking
+
+- Composer now requires `ext-mbstring`, which `LengthValidator` already uses. Environments without this extension or a compatible provider must add it before upgrading. Projects constrained to `^3.0` remain on v3 until they explicitly opt in to v4.
+
+### Changed
+
+- The package version marker and generated OpenAPI `info.version` report `4.0.0`.
+- Release tooling validates stable SemVer tags against the package version and verifies downloaded scanner content; the workflow audit uses a digest-pinned actionlint image.
+- Pull requests enforce 100% executable line and branch coverage for changed source files, while retaining the existing 85% per-suite coverage floor.
+- Nightly and release checks exercise selected DTO classes from CrawlerX and JavMeta; the release consumer smoke runs with read-only permissions before publication.
+
 ## [3.2.0] - 2026-08-28
 
 ### Added
@@ -139,7 +152,8 @@ Security:
 - File metadata cache: lock files, verify freshness envelope **before** deserialization, strict class allowlist, no error suppression
 - Explicit JSON decode depth and flags with documented limits
 
-[Unreleased]: https://github.com/jooservices/dto/compare/v3.2.0...HEAD
+[Unreleased]: https://github.com/jooservices/dto/compare/v4.0.0...HEAD
+[4.0.0]: https://github.com/jooservices/dto/compare/v3.2.0...v4.0.0
 [3.2.0]: https://github.com/jooservices/dto/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/jooservices/dto/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/jooservices/dto/releases/tag/v3.0.0

@@ -4,7 +4,7 @@ Thank you for considering a contribution to `jooservices/dto`.
 
 > [!IMPORTANT]
 > This package is a **complete rebuild** (`v3.0.0`) with **no backward compatibility** with `v1.x` / `v2.x`.
-> Contributions must target the new architecture — see [README › About v3.0.0](README.md#about-v300) and [CHANGELOG.md](CHANGELOG.md).
+> Contributions must target the new architecture — see [README › Upgrade highlights](README.md#upgrade-highlights) and [CHANGELOG.md](CHANGELOG.md).
 
 ## Requirements
 
