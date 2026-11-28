@@ -5,10 +5,16 @@ on:
     branches: [master, develop]
     paths:
       - '.github/**'
+      - 'Makefile'
+      - 'compose.yaml'
+      - 'tools/ci/docker-compose'
   pull_request:
     branches: [master, develop]
     paths:
       - '.github/**'
+      - 'Makefile'
+      - 'compose.yaml'
+      - 'tools/ci/docker-compose'
   schedule:
     - cron: '0 3 * * 1'
   workflow_dispatch:
@@ -33,9 +39,7 @@ jobs:
           persist-credentials: false
 
       - name: Run actionlint
-        run: |
-          curl -sSL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash | bash
-          ./actionlint -color
+        run: make scan-actionlint
 
   zizmor:
     name: Zizmor

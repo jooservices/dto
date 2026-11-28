@@ -107,12 +107,16 @@ validate, unit/integration coverage, Codecov, and SonarQube.
 
 ## Release flow (`release.yml`)
 
-**Trigger:** push of a tag matching `v*.*.*`. Runs are not cancelled.
+**Trigger:** push of a tag matching `v*.*.*`. The first gate accepts only stable
+SemVer tags of the form `vMAJOR.MINOR.PATCH` with no leading zeros; a broad
+GitHub tag trigger alone is not version validation. Runs are not cancelled.
 
 ```mermaid
 flowchart TD
     Tag[Push v*.*.* tag] --> Checkout[Checkout full history]
-    Checkout --> Master{Tag commit is reachable from origin/master?}
+    Checkout --> Version{Valid stable SemVer tag?}
+    Version -->|no| Stop[Fail release]
+    Version -->|yes| Master{Tag commit is reachable from origin/master?}
     Master -->|no| Stop[Fail release]
     Master -->|yes| Setup[Build PHP image, install dependencies]
     Setup --> Quality[Composer validate, lint, PHPUnit coverage]
@@ -122,8 +126,10 @@ flowchart TD
     SBOM --> GHRelease[Create GitHub Release with generated notes and SBOM]
 ```
 
-The workflow fails if the tag is not on `origin/master`. It is therefore the
-publication path — the tag itself is the release trigger.
+The workflow fails if the version is invalid or the tag is not on
+`origin/master`. It is therefore the publication path — the tag itself is the
+release trigger. Pre-release tags are not published by this stable release
+workflow.
 
 ## Other workflows
 
