@@ -3,12 +3,142 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-docker compose run --rm --no-deps php vendor/bin/captainhook install --force --skip-existing
+WORKTREE_GIT_DIR="$(git rev-parse --path-format=absolute --git-dir)"
+COMMON_GIT_DIR="$(git rev-parse --path-format=absolute --git-common-dir)"
+HOOKS_DIR="$WORKTREE_GIT_DIR/hooks"
+INHERITED_HOOKS_DIR="$COMMON_GIT_DIR/hooks"
 
-for hook in .git/hooks/*; do
-    if [ -f "$hook" ] && grep -q 'vendor/bin/captainhook' "$hook" 2>/dev/null; then
-        sed -i '' 's|vendor/bin/captainhook|tools/run-captainhook|g' "$hook"
+# Installing a worktree-specific hooks path must not silently disable a
+# hooksPath configured elsewhere (for example in the user's global config).
+CONFIGURED_HOOKS_DIR="$(git config --path --get-all core.hooksPath || true)"
+if git config --get-all core.hooksPath >/dev/null; then
+    while IFS= read -r configured_hooks_dir; do
+        [[ "$configured_hooks_dir" == "$HOOKS_DIR" ]] && continue
+        if [[ "$WORKTREE_GIT_DIR" != "$COMMON_GIT_DIR" \
+            && "$configured_hooks_dir" == "$INHERITED_HOOKS_DIR" ]]; then
+            continue
+        fi
+        echo "Refusing to replace configured core.hooksPath: $configured_hooks_dir" >&2
+        echo "Preserve or explicitly integrate that hooks directory before installing DTO hooks." >&2
+        exit 1
+    done <<< "$CONFIGURED_HOOKS_DIR"
+fi
+
+is_dto_hook() {
+    local hook_file="$1"
+    local hook_name="$2"
+    local hook_root="${3:-$ROOT}"
+    local hook_target
+    local current_wrapper
+    local previous_wrapper
+
+    [[ -f "$hook_file" && ! -L "$hook_file" ]] || return 1
+    printf -v hook_target '%q' "$hook_root/tools/hooks/$hook_name"
+
+    printf -v current_wrapper '#!/usr/bin/env bash\n# installed by DTO project Docker quality gates\nset -euo pipefail\nexec %s "$@"' "$hook_target"
+    printf -v previous_wrapper '#!/usr/bin/env bash\nset -euo pipefail\nexec %s "$@"' "$hook_target"
+
+    local existing_wrapper
+    existing_wrapper="$(<"$hook_file")"
+    [[ "$existing_wrapper" == "$current_wrapper" || "$existing_wrapper" == "$previous_wrapper" ]]
+}
+
+is_inherited_wrapper() {
+    local hook_file="$1"
+    local inherited_hook="$2"
+    local quoted_target expected_wrapper
+
+    [[ -f "$hook_file" && ! -L "$hook_file" ]] || return 1
+    printf -v quoted_target '%q' "$inherited_hook"
+    printf -v expected_wrapper '#!/usr/bin/env bash\nset -euo pipefail\nexec %s "$@"' "$quoted_target"
+    [[ "$(<"$hook_file")" == "$expected_wrapper" ]]
+}
+
+is_obsolete_captainhook() {
+    local hook_file="$1"
+    [[ -f "$hook_file" && ! -L "$hook_file" ]] || return 1
+    grep -Fq '# installed by CaptainHook' "$hook_file" \
+        && grep -Fq 'tools/run-captainhook' "$hook_file"
+}
+
+# Validate every hook we would replace before changing Git configuration or
+# deleting an obsolete generated hook. Unknown hooks are user-owned.
+for hook in commit-msg pre-commit pre-push; do
+    existing_hook="$HOOKS_DIR/$hook"
+    [[ -e "$existing_hook" || -L "$existing_hook" ]] || continue
+    is_dto_hook "$existing_hook" "$hook" && continue
+    is_obsolete_captainhook "$existing_hook" && continue
+
+    echo "Refusing to replace existing non-DTO Git hook: $existing_hook" >&2
+    echo "Preserve or explicitly chain its behavior into the DTO hook, then retry." >&2
+    exit 1
+done
+
+if [[ "$WORKTREE_GIT_DIR" != "$COMMON_GIT_DIR" ]]; then
+    # Linked worktrees inherit the shared hooks directory until they set their
+    # own hooksPath. Validate what that switch would replace before changing it.
+    MAIN_ROOT="$(git -C "$COMMON_GIT_DIR/.." rev-parse --show-toplevel)"
+    for hook in commit-msg pre-commit pre-push; do
+        inherited_hook="$INHERITED_HOOKS_DIR/$hook"
+        [[ -e "$inherited_hook" || -L "$inherited_hook" ]] || continue
+        is_dto_hook "$inherited_hook" "$hook" "$MAIN_ROOT" && continue
+        is_obsolete_captainhook "$inherited_hook" && continue
+
+        echo "Refusing to replace inherited non-DTO Git hook: $inherited_hook" >&2
+        echo "Preserve or explicitly chain its behavior into the DTO hook, then retry." >&2
+        exit 1
+    done
+
+    for inherited_hook in "$INHERITED_HOOKS_DIR"/*; do
+        [[ -f "$inherited_hook" && -x "$inherited_hook" ]] || continue
+        hook="${inherited_hook##*/}"
+        case "$hook" in
+            *.sample|commit-msg|pre-commit|pre-push) continue ;;
+        esac
+        is_obsolete_captainhook "$inherited_hook" && continue
+        private_hook="$HOOKS_DIR/$hook"
+        if [[ -e "$private_hook" || -L "$private_hook" ]] \
+            && ! is_inherited_wrapper "$private_hook" "$inherited_hook"; then
+            echo "Refusing to replace existing private Git hook: $private_hook" >&2
+            exit 1
+        fi
+    done
+fi
+
+git config extensions.worktreeConfig true
+mkdir -p "$HOOKS_DIR"
+
+# Preserve unrelated inherited hooks by forwarding to their original path.
+if [[ "$WORKTREE_GIT_DIR" != "$COMMON_GIT_DIR" ]]; then
+    for inherited_hook in "$INHERITED_HOOKS_DIR"/*; do
+        [[ -f "$inherited_hook" && -x "$inherited_hook" ]] || continue
+        hook="${inherited_hook##*/}"
+        case "$hook" in
+            *.sample|commit-msg|pre-commit|pre-push) continue ;;
+        esac
+        is_obsolete_captainhook "$inherited_hook" && continue
+        printf -v hook_target '%q' "$inherited_hook"
+        printf '#!/usr/bin/env bash\nset -euo pipefail\nexec %s "$@"\n' "$hook_target" > "$HOOKS_DIR/$hook"
+        chmod +x "$HOOKS_DIR/$hook"
+    done
+fi
+
+# Remove only obsolete hooks generated by the previous CaptainHook setup.
+# The DTO-owned hooks now provide the required behavior, and CaptainHook's
+# runner and configuration are no longer shipped.
+for legacy_hook in "$HOOKS_DIR"/*; do
+    [[ -f "$legacy_hook" ]] || continue
+    if is_obsolete_captainhook "$legacy_hook"; then
+        rm -- "$legacy_hook"
     fi
 done
 
-echo "Git hooks installed (CaptainHook via Docker: tools/run-captainhook)"
+for hook in commit-msg pre-commit pre-push; do
+    printf -v hook_target '%q' "$ROOT/tools/hooks/$hook"
+    printf '#!/usr/bin/env bash\n# installed by DTO project Docker quality gates\nset -euo pipefail\nexec %s "$@"\n' "$hook_target" > "$HOOKS_DIR/$hook"
+    chmod +x "$HOOKS_DIR/$hook"
+done
+
+git config --worktree core.hooksPath "$HOOKS_DIR"
+
+echo "Git hooks installed (Docker-backed project gates; hooks directory: $HOOKS_DIR)"
