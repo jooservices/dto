@@ -1,6 +1,6 @@
-.PHONY: build build-php build-sonar-scanner install install-deps hooks-install shell validate lint \
+.PHONY: build build-php build-php-coverage build-sonar-scanner install install-deps hooks-install shell validate lint \
 	lint-pint lint-phpcs lint-phpstan lint-phpmd lint-cs test test-hooks test-coverage \
-	test-unit-coverage test-integration-coverage coverage-merge ci audit bench \
+	test-unit-coverage test-integration-coverage test-changed-coverage test-coverage-gate coverage-merge ci audit bench \
 	scan scan-secrets scan-dependencies scan-sast scan-config scan-actionlint scan-workflows scan-image \
 	check-release-tag test-release-tag sonar sonar-cloud sonar-up sonar-stop precheck verify preflight
 
@@ -12,6 +12,9 @@ build: build-php build-sonar-scanner
 
 build-php:
 	$(DOCKER_COMPOSE) build php
+
+build-php-coverage:
+	$(DOCKER_COMPOSE) build php-coverage
 
 build-sonar-scanner:
 	$(DOCKER_COMPOSE) --profile tools build sonar-scanner
@@ -51,6 +54,12 @@ test-unit-coverage test-integration-coverage:
 		--testsuite=$(if $(filter test-unit-coverage,$@),Unit,Integration) \
 		--coverage-clover=build/coverage/clover-$(if $(filter test-unit-coverage,$@),Unit,Integration).xml
 
+test-changed-coverage:
+	tools/ci/check-changed-coverage
+
+test-coverage-gate:
+	$(PHP) bash tools/ci/test-coverage-changed
+
 COVERAGE_INPUT_DIR ?= build/coverage
 coverage-merge:
 	$(DOCKER_COMPOSE) run --rm php php tools/coverage-enforce.php $(COVERAGE_INPUT_DIR)/clover-Unit.xml
@@ -89,6 +98,8 @@ scan-config: test-hooks test-release-tag
 		/workspace/project/tools/ci/docker-compose \
 		/workspace/project/tools/ci/check-release-tag \
 		/workspace/project/tools/ci/test-release-tag \
+		/workspace/project/tools/ci/check-changed-coverage \
+		/workspace/project/tools/ci/test-coverage-changed \
 		/workspace/project/tools/install-git-hooks \
 		/workspace/project/tools/php \
 		/workspace/project/tools/php-cs-fixer \
@@ -151,10 +162,10 @@ sonar-cloud: build-sonar-scanner
 		"-Dsonar.pullrequest.branch=$(SONAR_PR_BRANCH)" \
 		"-Dsonar.pullrequest.base=$(SONAR_PR_BASE)"
 
-precheck: build-php install-deps validate lint test test-hooks scan-secrets
+precheck: build-php install-deps validate lint test test-hooks test-coverage-gate scan-secrets
 
 # Shared local gates mirror the Make targets used by the PR CI jobs. The PR
 # metadata dependent SonarCloud upload is the one CI-only counterpart of sonar.
-verify: build install-deps validate lint test-unit-coverage test-integration-coverage coverage-merge audit scan sonar
+verify: build install-deps validate lint test-unit-coverage test-integration-coverage test-coverage-gate test-changed-coverage coverage-merge audit scan sonar
 
 preflight: verify

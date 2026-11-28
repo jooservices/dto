@@ -1,5 +1,5 @@
 # PHP 8.5 CLI (Trixie) — local + CI tooling image for jooservices/dto
-FROM php:8.5-cli-trixie@sha256:e33c9c494e41d56e18c4e9609b98dbdeac68682916cd7d2917582492a6e15618
+FROM php:8.5-cli-trixie@sha256:e33c9c494e41d56e18c4e9609b98dbdeac68682916cd7d2917582492a6e15618 AS php-base
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
@@ -29,3 +29,15 @@ WORKDIR /app
 USER 10001:10001
 
 CMD ["php", "-v"]
+
+# Branch coverage is needed only by the changed-source PR gate.
+FROM php-base AS php-coverage
+
+USER root
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends $PHPIZE_DEPS \
+    && pecl install xdebug-3.5.3 \
+    && docker-php-ext-enable xdebug \
+    && apt-get purge -y --auto-remove $PHPIZE_DEPS \
+    && rm -rf /var/lib/apt/lists/*
+USER 10001:10001

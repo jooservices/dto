@@ -8,10 +8,11 @@ x-scanner-common: &scanner-common
   restart: "no"
 
 services:
-  php:
+  php: &php-service
     build:
       context: .
       dockerfile: Dockerfile
+      target: php-base
     image: jooservices/dto:php85
     working_dir: /app
     volumes:
@@ -20,6 +21,14 @@ services:
       COMPOSER_CACHE_DIR: /tmp/composer-cache
     user: "${DOCKER_UID:-10001}:${DOCKER_GID:-10001}"
     tty: true
+
+  php-coverage:
+    <<: *php-service
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: php-coverage
+    image: jooservices/dto:php85-xdebug
 
   gitleaks:
     <<: *scanner-common

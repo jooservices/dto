@@ -5,17 +5,69 @@ declare(strict_types=1);
 namespace JOOservices\Dto\Tests\Unit\Casting;
 
 use InvalidArgumentException;
+use JOOservices\Dto\Casting\Casters\IntCaster;
 use JOOservices\Dto\Core\Context;
 use JOOservices\Dto\Exceptions\CastException;
 use JOOservices\Dto\Exceptions\HydrationException;
 use JOOservices\Dto\Exceptions\MappingException;
 use JOOservices\Dto\Exceptions\ValidationException;
+use JOOservices\Dto\Meta\PropertyMeta;
+use JOOservices\Dto\Meta\TypeDescriptor;
 use JOOservices\Dto\Tests\Fixtures\CastingFixtureIntDto;
 use JOOservices\Dto\Tests\TestCase;
 use ReflectionException;
 
 final class IntCasterTest extends TestCase
 {
+    /**
+     * @throws CastException
+     * @throws InvalidArgumentException
+     */
+    public function testJdto10DirectCasterContractCoversNullableAndScalarBranches(): void
+    {
+        $caster = new IntCaster();
+        $type = TypeDescriptor::builtin('int');
+        $property = new PropertyMeta(name: 'value', type: $type, allowsNull: false, hasDefault: false);
+        $nullableProperty = new PropertyMeta(name: 'value', type: $type, allowsNull: true, hasDefault: false);
+        $nullableType = new TypeDescriptor(
+            kind: TypeDescriptor::KIND_BUILTIN,
+            builtin: 'int',
+            nullability: TypeDescriptor::NULLABLE,
+        );
+        $nullableTypeProperty = new PropertyMeta(
+            name: 'value',
+            type: $nullableType,
+            allowsNull: false,
+            hasDefault: false,
+        );
+
+        self::assertTrue($caster->supports($type, $property, 42, null));
+        self::assertFalse($caster->supports(TypeDescriptor::builtin('string'), $property, '42', null));
+        self::assertFalse($caster->supports(TypeDescriptor::mixed(), $property, 42, null));
+        self::assertNull($caster->cast($type, $nullableProperty, null, null));
+        self::assertNull($caster->cast($nullableType, $nullableTypeProperty, null, Context::loose()));
+        self::assertSame(42, $caster->cast($type, $property, 42, null));
+        self::assertSame(3, $caster->cast($type, $property, 3.9, null));
+        self::assertSame(1, $caster->cast($type, $property, true, null));
+        self::assertSame(0, $caster->cast($type, $property, false, null));
+        self::assertSame(12, $caster->cast($type, $property, '12', null));
+        self::assertSame(1, $caster->cast($type, $property, ['value'], Context::permissive()));
+
+        try {
+            $caster->cast($type, $property, null, Context::loose());
+            self::fail('Required int accepted null.');
+        } catch (CastException $exception) {
+            self::assertSame('Null is not allowed.', $exception->getMessage());
+        }
+
+        try {
+            $caster->cast($type, $property, ['value'], Context::loose());
+            self::fail('Loose mode accepted an array.');
+        } catch (CastException $exception) {
+            self::assertSame('Unable to cast value.', $exception->getMessage());
+        }
+    }
+
     /**
      * @throws CastException
      * @throws HydrationException
