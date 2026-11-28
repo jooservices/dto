@@ -128,7 +128,9 @@ flowchart TD
     Version -->|no| Stop[Fail release]
     Version -->|yes| Master{Tag commit is reachable from origin/master?}
     Master -->|no| Stop[Fail release]
-    Master -->|yes| Consumer[Smoke current CrawlerX and JavMeta DTO classes]
+    Master -->|yes| Metadata{Tag matches PackageInfo version?}
+    Metadata -->|no| Stop
+    Metadata -->|yes| Consumer[Smoke current CrawlerX and JavMeta DTO classes]
     Consumer -->|pass| Setup[Write-capable release job: build PHP and install dependencies]
     Setup --> Quality[Composer validate, lint, PHPUnit coverage]
     Quality --> Trivy[Scan filesystem and PHP Docker image with Trivy]

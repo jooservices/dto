@@ -56,6 +56,9 @@ jobs:
       - name: Build PHP image
         run: tools/ci/docker-compose build php
 
+      - name: Verify package version matches release tag
+        run: tools/ci/docker-compose run --rm --no-deps php php tools/ci/check-release-version.php "${GITHUB_REF_NAME}"
+
       - name: Install DTO runtime dependencies
         run: tools/ci/docker-compose run --rm php composer install --no-dev --no-scripts --no-plugins --no-interaction --prefer-dist
 
