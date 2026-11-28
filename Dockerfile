@@ -1,5 +1,5 @@
 # PHP 8.5 CLI (Trixie) — local + CI tooling image for jooservices/dto
-FROM php:8.5-cli-trixie
+FROM php:8.5-cli-trixie@sha256:e33c9c494e41d56e18c4e9609b98dbdeac68682916cd7d2917582492a6e15618
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
@@ -14,6 +14,11 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --gid 10001 dto \
     && useradd --uid 10001 --gid 10001 --create-home --shell /usr/sbin/nologin dto
+
+# The pinned upstream image can predate Debian security repository updates.
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
 
 COPY --from=composer:2.10.3 /usr/bin/composer /usr/bin/composer
 
