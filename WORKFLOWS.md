@@ -123,28 +123,28 @@ GitHub tag trigger alone is not version validation. Runs are not cancelled.
 
 ```mermaid
 flowchart TD
-    Tag[Push v*.*.* tag] --> Checkout[Checkout full history]
-    Checkout --> Version{Valid stable SemVer tag?}
+    Tag[Push v*.*.* tag] --> SmokeJob[Read-only consumer smoke job]
+    SmokeJob --> Version{Valid stable SemVer tag?}
     Version -->|no| Stop[Fail release]
     Version -->|yes| Master{Tag commit is reachable from origin/master?}
     Master -->|no| Stop[Fail release]
-    Master -->|yes| Setup[Build PHP image, install dependencies]
+    Master -->|yes| Consumer[Smoke current CrawlerX and JavMeta DTO classes]
+    Consumer -->|pass| Setup[Write-capable release job: build PHP and install dependencies]
     Setup --> Quality[Composer validate, lint, PHPUnit coverage]
     Quality --> Trivy[Scan filesystem and PHP Docker image with Trivy]
     Trivy --> SARIF[Upload filesystem SARIF]
     SARIF --> SBOM[Generate SPDX JSON SBOM]
-    SBOM --> Consumer[Smoke current CrawlerX and JavMeta DTO classes]
-    Consumer --> GHRelease[Create GitHub Release with generated notes and SBOM]
+    SBOM --> GHRelease[Create GitHub Release with generated notes and SBOM]
 ```
 
 The workflow fails if the version is invalid or the tag is not on
 `origin/master`. It is therefore the publication path — the tag itself is the
 release trigger. Pre-release tags are not published by this stable release
-workflow. The consumer smoke must pass before the GitHub Release is created.
-It checks selected consumer
-source behavior against this DTO checkout; it does not resolve the consumers'
-Composer version constraints or run their full test suites. Check those
-constraints separately when choosing a release version.
+workflow. The read-only consumer job must pass before the write-capable release
+job starts, so consumer PHP source does not execute with release permissions.
+It checks selected consumer source behavior against this DTO checkout. It does
+not resolve the consumers' Composer version constraints or run their full test
+suites. Check those constraints separately when choosing a release version.
 
 ## Other workflows
 
