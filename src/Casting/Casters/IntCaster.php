@@ -36,7 +36,7 @@ final class IntCaster implements CasterInterface
         $mode = $ctx === null ? CastMode::Loose->value : $ctx->castMode;
 
         if ($value === null) {
-            return $this->castNull($property, $mode);
+            return $this->castNull($property);
         }
 
         return $this->toInt($property, $value, $mode, $ctx);
@@ -45,20 +45,18 @@ final class IntCaster implements CasterInterface
     /**
      * @throws CastException
      */
-    private function castNull(PropertyMeta $property, string $mode): mixed
+    private function castNull(PropertyMeta $property): mixed
     {
-        if ($property->allowsNull || $property->type->allowsNull()) {
-            return null;
+        if (! $property->allowsNull && ! $property->type->allowsNull()) {
+            throw new CastException(
+                message: 'Null is not allowed.',
+                path: $property->name,
+                expectedType: 'int',
+                givenType: 'null',
+            );
         }
 
-        unset($mode);
-
-        throw new CastException(
-            message: 'Null is not allowed.',
-            path: $property->name,
-            expectedType: 'int',
-            givenType: 'null',
-        );
+        return null;
     }
 
     /**
@@ -86,16 +84,17 @@ final class IntCaster implements CasterInterface
             return $this->stringCaster->cast($property, $value, $mode);
         }
 
-        if ($mode === CastMode::Permissive->value) {
-            return $this->permissiveInt($value);
+        if ($mode !== CastMode::Permissive->value) {
+            throw $this->support->mismatch($property, 'int', $value);
         }
 
-        throw $this->support->mismatch($property, 'int', $value);
+        return $this->permissiveInt($value);
     }
 
     private function permissiveInt(mixed $value): int
     {
-        /** @phpstan-ignore cast.int */
-        return (int) $value;
+        settype($value, 'int');
+
+        return $value;
     }
 }

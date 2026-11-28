@@ -10,96 +10,41 @@
 [![Total Downloads](https://img.shields.io/packagist/dt/jooservices/dto)](https://packagist.org/packages/jooservices/dto)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-A PHP 8.5+ attribute-driven DTO and Data library: immutable `Dto` and mutable `Data` objects, constructor-first hydration, opt-in validation, serialization control, collections, and JSON Schema / OpenAPI generation. One runtime dependency: `psr/http-message` (interface-only).
+A PHP 8.5+ attribute-driven DTO and Data library: immutable `Dto` and mutable `Data` objects, constructor-first hydration, opt-in validation, serialization control, collections, and JSON Schema / OpenAPI generation. One third-party runtime package: `psr/http-message` (interface-only).
 
 > [!WARNING]
 > **`v3.0.0` is a complete ground-up rebuild of this package and is NOT backward compatible with any previous version (`v1.x`, `v2.x`).**
-> Every line was rewritten against a new architecture. There are no legacy shims, no deprecation bridges, and no compatibility code.
-> Upgrading means rewriting your DTO classes against the new API — see [About v3.0.0](#about-v300) and the [changelog](CHANGELOG.md).
+> Rewrite DTO classes for the v3 API before upgrading; there are no legacy shims or deprecation bridges. See the [changelog](CHANGELOG.md).
 
-## About v3.0.0
+## Upgrade highlights
 
-| | |
-| --- | --- |
-| Status | **`v3.2.0` — current release** |
-| First public line | `v3.0.0` (the archived `v1.x` / `v2.x` implementation is a separate codebase lineage, not an ancestor of this one) |
-| Git history | Fresh repository — clean rewrite, old repo untouched in archive |
-| Compatibility | **None with older versions.** Class layout, behavior contracts, exception hierarchy, and engine internals all changed |
-| Runtime dependencies | `psr/http-message` (interface-only) for `fromRequest()`; exceptions are vendorized; PSR-3 logging is optional via Composer `suggest` |
-
-## Highlights vs the previous line
-
-| Area | Previous (`v2.x`) | This rebuild (`v3.0.0`) |
-| --- | --- | --- |
-| Dependencies | `jooservices/exceptions ^1.0` runtime require | Vendorized exceptions; `psr/http-message` for `fromRequest()` |
-| Engine | Per-class static engine store | One process-wide Engine + LRU `ClassMeta` caches + worker `reset()` |
-| `with()` / `clone()` / `merge()` | `toArray()` → `from()` round-trip (dropped `#[Hidden]`, mixed key spaces) | State view through the constructor, property-name keys only, patched values cast, named args supported |
-| Hashing | Order-dependent `serialize(toArray())` | Canonical sorted-key JSON over the state view |
-| Framework coupling | Laravel `config()` inside `#[DefaultFrom]` | Pluggable resolver (env + static method); Laravel adapters fully dropped |
-| HTTP input | — | `fromRequest(ServerRequestInterface)` (PSR-7) |
-| Coding standards | Pint `laravel` preset, partial PSR-12 | Strict PSR-1 / PSR-4 / PSR-12 (PER-CS 3.0), Pint `per` preset |
-| Correctness & security | Known defect register (C1–C19, S1–S6) | All fixed with named regression tests |
+- v3 has a new DTO/Data engine, constructor-first hydration, and explicit key-space rules.
+- `jooservices/exceptions` is no longer a runtime dependency; `psr/http-message` supports `fromRequest()`.
+- `with()`, `merge()`, and `clone()` use property names and rebuild through the constructor.
 
 ## Features
 
-**Core**
-
-- `Dto` (immutable, readonly) and `Data` (mutable counterpart) sharing one base
-- `Context`, `CastMode`, `SerializationOptions`, `Optional`, `PartialDtoBuilder`
-- Lazy derived serialization via `ComputesLazyProperties`
-
-**Factories**
-
-- `from()`, `fromArray()`, `fromJson()`, `fromObject()` — external input hydration
-- `tryFrom()` — non-throwing variant
-- `fromRequest(ServerRequestInterface)` — PSR-7 parsed body + query string
-- `collection()` for lists, `partial()` for partial-payload builders
-
-**Instance helpers**
-
-- `with()` — immutable copy through the constructor; array or named args (`$dto->with(email: $v)`)
-- `merge()`, `mergeRecursive()`, `clone()` / `replicate()`
-- `diff()`, `equals()`, `hash()` — state-view comparisons with canonical hashing
-- `validate()`, `when()` / `unless()`
-
-**Attributes**
-
-- Mapping: `MapFrom`, `MapTo`, `Hidden`, `DefaultFrom`, class-level `DiscriminatorMap`
-- Casting / transforms: `CastWith`, `TransformWith`, `StrictType`, `Pipeline` (constructor-spread step options)
-- Validation: `Required`, `RequiredIf`, `Email`, `Url`, `Regex`, `Length`, `Min`, `Max`, `Between`, `Valid`
-
-**Hydration & casting**
-
-- Arrays, JSON strings, simple objects, PSR-7 requests
-- Input naming strategies (camelCase / snake_case); output-side naming opt-in via Context
-- Global + property pipelines with options; input normalizers
-- Scalar, enum, `DateTimeInterface`, nested DTO, untyped `array` pass-through, PHPDoc typed arrays (`Type[]`, `array<Type>`, `array<K, V>`, `list<Type>` on `@var` or constructor `@param`), native union types in stable documented order
-
-**Validation, normalization, collections**
-
-- Opt-in validation via Context plus standalone instance validation; rule registry extensible via attributes
-- `toArray()` / `toJson()` / `jsonSerialize()`, transformers, lazy properties
-- Serialization filters: `only` / `except` / `maxDepth` / `wrap` / `includeLazy`
-- `DataCollection` (`toArray()` / `jsonSerialize()` / `all()`) and `PaginatedCollection` (duck-typed paginator support)
-
-**Schema, meta, exceptions**
-
-- `JsonSchemaGenerator` and `OpenApiGenerator` emitting self-contained recursive `$ref` graphs
-- Reflection-based metadata: true-LRU memory cache + file cache with content-hash freshness envelope
-- Structured exception hierarchy (hydration / mapping / cast / validation) with path support and payload redaction
+- Immutable `Dto` and mutable `Data` objects with typed, constructor-first hydration.
+- Factories for arrays, JSON, objects, and PSR-7 requests; collection and partial-payload support.
+- Attribute-driven mapping, casting, transforms, validation, and serialization control.
+- Immutable copies, merging, comparison, hashing, and lazy derived properties.
+- JSON Schema and OpenAPI generation, structured exceptions, and cached reflection metadata.
 
 ## Requirements
 
 - PHP `>= 8.5`
-- Extensions: `dom`, `libxml`
+- Extensions: `dom`, `libxml`, `mbstring`
 - `psr/http-message` (`fromRequest()`), optional: `psr/log` (Engine debug logging)
-- Docker (recommended — all local tooling runs in `php:8.5-cli-bookworm`)
+- Docker with Docker Compose v2 (required for local development and quality gates)
 
 ## Installation
 
 ```bash
-composer require jooservices/dto:^3.0
+composer require jooservices/dto:^4.0
 ```
+
+Projects requiring `^3.0` remain on the v3 line until they update their
+Composer constraint. Version 4 requires `mbstring` in the installation environment.
 
 ## Quick start
 
@@ -131,7 +76,7 @@ $updated->toArray();  // ['id' => 'u_123', 'email' => 'other@example.com', ...]
 $updated->toJson();
 ```
 
-## Design contract
+## Design notes
 
 - Every DTO declares a constructor with **public promoted properties**; constructor-less classes are unsupported.
 - Each entry point owns exactly one key space:
@@ -146,18 +91,60 @@ $updated->toJson();
 
 ## Documentation
 
-- [Changelog](CHANGELOG.md) — starts at `v3.0.0`; earlier releases belong to the retired implementation
-- [`AGENTS.md`](AGENTS.md) — contributor/agent working agreement
+- [Changelog](CHANGELOG.md) — version history and upgrade notes
+- [Contributing guide](CONTRIBUTING.md) — setup, quality gates, and pull requests
+- [Development workflows](WORKFLOWS.md) — branches, CI, releases, and repository automation
+- [Security policy](SECURITY.md) — private vulnerability reporting
 
 ## Development
 
-All PHP tooling runs inside Docker (`php:8.5-cli-bookworm` via Docker Compose).
+PHP tooling runs inside the DTO Project Docker image (`php:8.5-cli-trixie`).
+Local security, workflow, and Dockerfile scanners run in separate one-shot
+Project Docker services. SonarQube Community Build runs on demand in JOOservices
+Shared Docker; the scanner remains in Project Docker. No host PHP, Composer,
+Gitleaks, or scanner installation is required.
 
 ```bash
-make build     # build the tooling image
-make install   # composer install in the container
-make shell     # interactive container shell
+make install          # build PHP + Sonar scanner images and install dependencies in Docker
+make hooks-install    # install Docker-backed Git hooks
+make shell            # interactive PHP container shell
 ```
+
+### Local SonarQube setup
+
+The local pre-scan sends analysis only to the shared SonarQube Community Build
+service. Its server and persistent data live in Shared Docker, while the scanner
+runs in the DTO Project Docker image and joins the `jooservices-shared` network
+for that scan. Local analysis never reads the SonarCloud token and never uploads
+to SonarQube Cloud. The shared server is opt-in and binds only to loopback.
+
+On first use, start the server:
+
+```bash
+make sonar-up
+```
+
+Open <http://localhost:9000>. On first use, sign in with `admin` / `admin`,
+immediately change the password, and save it under
+`JOOSERVICES_SONAR_LOCAL_ADMIN_PASSWORD` in `Sites/.env`. Create a project with
+key `jooservices_dto`, then generate a **Project analysis**
+token for that project. Store the project token as
+`JOOSERVICES_DTO_SONAR_LOCAL_TOKEN` in the ignored `Sites/.env` file:
+
+```dotenv
+JOOSERVICES_DTO_SONAR_LOCAL_TOKEN=<local-project-analysis-token>
+```
+
+Do not use the SonarCloud token for this key. `make sonar` starts the shared
+server if it is stopped, waits for it to become ready, runs coverage analysis,
+and fails when the local Quality Gate fails. Use `make sonar-stop` to stop the
+shared server while preserving its named volumes. Other JOOservices projects can
+use this server with their own analysis token under
+`JOOSERVICES_<PROJECT>_SONAR_LOCAL_TOKEN` in `Sites/.env`.
+
+GitHub Actions uses the repository `SONAR_TOKEN` secret for SonarCloud PR
+analysis. That Cloud upload is confined to CI. The optional shared SonarQube
+service reserves up to 4 GB RAM and keeps project data in named volumes.
 
 | Command | Purpose |
 | --- | --- |
@@ -167,47 +154,20 @@ make shell     # interactive container shell
 | `make test-coverage` | PHPUnit with Clover coverage |
 | `make audit` | Composer audit |
 | `make bench` | phpbench |
-| `make ci` | lint + coverage run (local CI parity) |
+| `make ci` | Composer lint and combined coverage check |
+| `make precheck` | Fast local gate: dependency validation, lint, unit/integration tests, hook tests, and secret scans |
+| `make verify` | Complete local gate using the same Make checks as PR CI, plus the local SonarQube quality gate |
+| `make scan` | Gitleaks, OSV, Semgrep, Trivy, actionlint, zizmor, ShellCheck, and Hadolint in Project Docker |
+| `make sonar-up` | Start the shared local SonarQube Community Build server |
+| `make sonar` | Local SonarQube analysis and blocking quality-gate result; requires `JOOSERVICES_DTO_SONAR_LOCAL_TOKEN` in `Sites/.env` |
+| `make sonar-stop` | Stop the shared SonarQube server without deleting its data |
+| `make preflight` | Full pre-commit quality gate (`make verify`) |
 
 Every linter runs at **maximum strictness with no ignore lists** — fix issues at the source instead of suppressing them.
 
+Git hooks run `make preflight` before commits and scan each pushed ref update before pushes. Newly created refs use `origin/develop` as the scan base unless `DTO_GITLEAKS_BASE_REF` names another ancestor. Hooks fail closed when Docker tools, the local Sonar token, the GitHub token for online zizmor audits, or the required Git history is unavailable, or when a blocking finding is reported. PR CI invokes the same Make targets for shared checks. SonarCloud uses `make sonar-cloud` with GitHub Actions PR metadata; `make sonar` keeps the local SonarQube server and quality gate. GitHub-only dependency review and result uploads still run on the PR.
+
 IDE setup: Cursor / VS Code — install recommended workspace extensions; format-on-save runs Pint via `tools/pint` (Docker). PHPStorm — inspection profile + Pint file watcher.
-
-## Branch model & CI
-
-- `master` — production; `develop` — integration
-- Feature/fix branches from `develop`, PR back into `develop`; releases via `release/<version>` → `master`; hotfixes from `master`; tags from `master`
-- PRs required, all CI checks green before merge
-
-Required CI flow (dedicated workflows on GitHub-hosted Ubuntu runners, PHP jobs in Docker):
-
-```text
-validate → lint matrix → test matrix ┐
-         dependency security          ├→ coverage gate (85%) → Codecov + Sonar
-         secret scan                  │
-         SAST                         ┘
-```
-
-Workflows run on GitHub-hosted Ubuntu runners:
-
-| Workflow | Purpose |
-| --- | --- |
-| `ci.yml` | validate → lint/test matrices + parallel security jobs → 85% coverage → Codecov + Sonar |
-| `commitlint.yml` | Conventional Commits on every PR commit |
-| `codeql.yml` | CodeQL analysis for GitHub Actions workflows |
-| `workflow-audit.yml` | actionlint + zizmor on workflow files |
-| `release.yml` | tag gates, Trivy, SBOM, GitHub Release |
-| `semantic-pr.yml` | Conventional Commits PR title |
-| `pr-labeler.yml` / `pr-size-labeler.yml` | path and size labels |
-| `scorecard.yml` | OpenSSF Scorecard |
-| `link-check.yml` | weekly Markdown link check |
-| `stale.yml` / `first-interaction.yml` | housekeeping and contributor welcome |
-
-Also: Dependabot (Composer + GitHub Actions), CODEOWNERS, labeler config.
-
-**CI secrets (organization level):** `CODECOV_TOKEN` and `SONAR_TOKEN` live under [jooservices organization secrets](https://github.com/organizations/jooservices/settings/secrets/actions) — not per-repo. `SONAR_HOST_URL` is optional and defaults to `https://sonarcloud.io`. Grant this repository access when onboarding. No release tag is required to test CI; any push or PR to `develop` or `master` runs the pipeline.
-
-Quality gates: Pint (`per` preset) · PHPCS full `PSR12` · PHPStan max level, zero ignores · PHPMD · PHP-CS-Fixer (PHPDoc-only).
 
 ## Community
 

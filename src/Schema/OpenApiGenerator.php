@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace JOOservices\Dto\Schema;
 
+use JOOservices\Dto\Core\PackageInfo;
 use stdClass;
 
 final class OpenApiGenerator extends AbstractSchemaGenerator
@@ -19,7 +20,7 @@ final class OpenApiGenerator extends AbstractSchemaGenerator
             'openapi' => '3.1.0',
             'info' => [
                 'title' => 'DTO schemas',
-                'version' => '3.2.0',
+                'version' => PackageInfo::VERSION,
             ],
             'components' => [
                 'schemas' => $defs,
