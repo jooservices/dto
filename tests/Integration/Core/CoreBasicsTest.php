@@ -25,6 +25,7 @@ use JOOservices\Dto\Tests\Fixtures\UserDto;
 use JOOservices\Dto\Tests\Support\FakeUser;
 use JOOservices\Dto\Tests\TestCase;
 use JsonException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionException;
 use RuntimeException;
 
@@ -35,11 +36,20 @@ final class CoreBasicsTest extends TestCase
         self::assertSame('jooservices/dto', PackageInfo::name());
     }
 
-    public function testCastModeValues(): void
+    #[DataProvider('castModeValues')]
+    public function testCastModeValues(CastMode $mode, string $expected): void
     {
-        self::assertSame('strict', CastMode::Strict->value);
-        self::assertSame('loose', CastMode::Loose->value);
-        self::assertSame('permissive', CastMode::Permissive->value);
+        self::assertSame($expected, $mode->value);
+    }
+
+    /**
+     * @return iterable<string, array{CastMode, string}>
+     */
+    public static function castModeValues(): iterable
+    {
+        yield 'strict' => [CastMode::Strict, 'strict'];
+        yield 'loose' => [CastMode::Loose, 'loose'];
+        yield 'permissive' => [CastMode::Permissive, 'permissive'];
     }
 
     /**
