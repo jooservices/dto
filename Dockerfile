@@ -4,13 +4,14 @@ FROM php:8.5-cli-trixie@sha256:e33c9c494e41d56e18c4e9609b98dbdeac68682916cd7d291
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         unzip \
+        libicu76 \
         libicu-dev \
-        libzip-dev \
         $PHPIZE_DEPS \
     && docker-php-ext-install -j$(nproc) intl \
     && pecl install pcov \
     && docker-php-ext-enable pcov \
-    && apt-get purge -y --auto-remove $PHPIZE_DEPS \
+    && apt-get purge -y --auto-remove libicu-dev $PHPIZE_DEPS \
+    && php --ri intl > /dev/null \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --gid 10001 dto \
     && useradd --uid 10001 --gid 10001 --create-home --shell /usr/sbin/nologin dto
