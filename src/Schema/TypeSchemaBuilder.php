@@ -9,7 +9,6 @@ use ReflectionEnum;
 use ReflectionEnumBackedCase;
 use ReflectionEnumUnitCase;
 use ReflectionException;
-use ReflectionNamedType;
 use stdClass;
 use UnitEnum;
 
@@ -20,6 +19,8 @@ final class TypeSchemaBuilder
      * @param  callable(class-string, array<string, array<string, mixed>>): array<string, mixed>  $objectSchema
      * @param  callable(TypeDescriptor, array<string, array<string, mixed>>): (array<string, mixed>|object)  $typeSchema
      * @return array<string, mixed>|object
+     *
+     * @throws ReflectionException
      */
     public function build(
         TypeDescriptor $type,
@@ -117,6 +118,8 @@ final class TypeSchemaBuilder
 
     /**
      * @return array<string, mixed>
+     *
+     * @throws ReflectionException
      */
     private function enumSchema(TypeDescriptor $type): array
     {
@@ -128,16 +131,7 @@ final class TypeSchemaBuilder
                 : $schema;
         }
 
-        try {
-            $reflection = new ReflectionEnum($type->className);
-        } catch (ReflectionException) {
-            $schema = ['type' => 'string'];
-
-            return $type->allowsNull()
-                ? ['anyOf' => [$schema, ['type' => 'null']]]
-                : $schema;
-        }
-
+        $reflection = new ReflectionEnum($type->className);
         $schema = [
             'type' => $this->enumJsonSchemaType($reflection),
             'enum' => $this->enumCaseValues($reflection),
@@ -181,12 +175,8 @@ final class TypeSchemaBuilder
      */
     private function enumJsonSchemaType(ReflectionEnum $reflection): string
     {
-        if (! $reflection->isBacked()) {
-            return 'string';
-        }
-
         $backingType = $reflection->getBackingType();
-        if (! $backingType instanceof ReflectionNamedType) {
+        if ($backingType === null) {
             return 'string';
         }
 
