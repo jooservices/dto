@@ -10,7 +10,7 @@ RUN apt-get update \
     && docker-php-ext-install -j$(nproc) intl \
     && pecl install pcov \
     && docker-php-ext-enable pcov \
-    && apt-get purge -y --auto-remove libicu-dev $PHPIZE_DEPS \
+    && apt-get purge -y --auto-remove libicu-dev libc6-dev linux-libc-dev $PHPIZE_DEPS \
     && php --ri intl > /dev/null \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --gid 10001 dto \
@@ -39,6 +39,6 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends $PHPIZE_DEPS \
     && pecl install xdebug-3.5.3 \
     && docker-php-ext-enable xdebug \
-    && apt-get purge -y --auto-remove $PHPIZE_DEPS \
+    && apt-get purge -y --auto-remove libc6-dev linux-libc-dev $PHPIZE_DEPS \
     && rm -rf /var/lib/apt/lists/*
 USER 10001:10001
