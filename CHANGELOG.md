@@ -9,6 +9,10 @@ All notable changes to this package are documented in this file. Format follows 
 
 ## [Unreleased]
 
+### Security
+
+- Update the development lockfile to clear one low-severity Composer security advisory in `pdepend/pdepend`. Package constraints are unchanged.
+
 ## [4.0.0] - 2026-11-29
 
 ### Breaking
