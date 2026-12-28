@@ -6,6 +6,7 @@ namespace JOOservices\Dto\Tests\Unit\Schema;
 
 use JOOservices\Dto\Meta\TypeDescriptor;
 use JOOservices\Dto\Schema\TypeSchemaBuilder;
+use JOOservices\Dto\Tests\Fixtures\CoreFixturePureEnum;
 use JOOservices\Dto\Tests\Fixtures\Priority;
 use JOOservices\Dto\Tests\Fixtures\Status;
 use JOOservices\Dto\Tests\TestCase;
@@ -115,6 +116,23 @@ final class TypeSchemaBuilderTest extends TestCase
         );
 
         self::assertSame(['type' => 'integer', 'enum' => [1, 10]], $schema);
+    }
+
+    public function testPureEnumUsesStringTypeWithCaseNames(): void
+    {
+        $defs = [];
+        $type = new TypeDescriptor(
+            kind: TypeDescriptor::KIND_ENUM,
+            className: CoreFixturePureEnum::class,
+        );
+        $schema = (new TypeSchemaBuilder())->build(
+            $type,
+            $defs,
+            static fn(string $c, array &$d): array => [],
+            static fn(TypeDescriptor $t, array &$d): array => [],
+        );
+
+        self::assertSame(['type' => 'string', 'enum' => ['One', 'Two']], $schema);
     }
 
     public function testEnumWithoutClassNameFallsBackToStringType(): void

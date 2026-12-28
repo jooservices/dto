@@ -9,7 +9,6 @@ use ReflectionEnum;
 use ReflectionEnumBackedCase;
 use ReflectionEnumUnitCase;
 use ReflectionException;
-use ReflectionNamedType;
 use stdClass;
 use UnitEnum;
 
@@ -181,12 +180,8 @@ final class TypeSchemaBuilder
      */
     private function enumJsonSchemaType(ReflectionEnum $reflection): string
     {
-        if (! $reflection->isBacked()) {
-            return 'string';
-        }
-
         $backingType = $reflection->getBackingType();
-        if (! $backingType instanceof ReflectionNamedType) {
+        if ($backingType === null) {
             return 'string';
         }
 
